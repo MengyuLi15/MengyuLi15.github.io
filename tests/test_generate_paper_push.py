@@ -21,6 +21,20 @@ sys.modules[VALIDATOR_SPEC.name] = VALIDATOR
 VALIDATOR_SPEC.loader.exec_module(VALIDATOR)
 
 
+class LanguageFilterTests(unittest.TestCase):
+    def test_excludes_non_latin_journal_and_non_english_language(self):
+        from datetime import date
+        for item in (
+            {"DOI": "10.1/test", "container-title": ["Проблемы ботаники"]},
+            {"DOI": "10.1/test", "container-title": ["Journal"], "language": "ru"},
+        ):
+            self.assertIsNone(MODULE.paper_from_crossref_item(item, date(2026, 12, 2)))
+
+    def test_unicode_journal_validation(self):
+        self.assertTrue(VALIDATOR.journal_matches("Проблемы ботаники", "Проблемы ботаники"))
+        self.assertFalse(VALIDATOR.journal_matches("Проблемы ботаники", "Другой журнал"))
+
+
 class TranslationTests(unittest.TestCase):
     def test_translation_chunks_keep_short_sentences(self):
         text = "Short sentence. This is a longer sentence that must also be retained."

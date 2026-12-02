@@ -1221,7 +1221,7 @@ def crossref_query(query: str, from_date: date, rows: int = 20) -> list[dict]:
         "sort": "created",
         "order": "desc",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type",
+        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
     url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
     data = http_json(url)
@@ -1233,7 +1233,7 @@ def crossref_title_query(query: str, from_date: date, rows: int = 20) -> list[di
         "query.title": query,
         "filter": f"from-created-date:{from_date.isoformat()},type:journal-article",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type",
+        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
     url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
     data = http_json(url)
@@ -1248,7 +1248,7 @@ def crossref_author_query(author_name: str, from_date: date, rows: int = 8) -> l
         "sort": "created",
         "order": "desc",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type",
+        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
     url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
     data = http_json(url)
@@ -1285,6 +1285,11 @@ def paper_from_crossref_item(item: dict, today: date, require_focused_team: bool
         return None
     title = clean_text(text_value(item.get("title")))
     journal = best_journal(item)
+    language = (item.get("language") or "").lower().replace("_", "-")
+    if not journal or (language and language.split("-")[0] not in {"en", "eng"}):
+        return None
+    if any(char.isalpha() and "LATIN" not in unicodedata.name(char, "") for char in journal):
+        return None
     canonical = canonical_journal(journal)
     abstract = clean_text(item.get("abstract", ""))
     authors = authors_from_item(item)

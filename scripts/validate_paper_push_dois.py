@@ -47,7 +47,8 @@ def clean_text(value: str) -> str:
 
 
 def normalize(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", clean_text(value).lower()).strip()
+    value = unicodedata.normalize("NFKC", clean_text(value)).casefold()
+    return re.sub(r"\s+", " ", "".join(char if char.isalnum() else " " for char in value)).strip()
 
 
 def normalize_person_name(value: str) -> str:
