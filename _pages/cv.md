@@ -149,11 +149,33 @@ html[data-theme="dark"] .cv-list {
     </div>
 
     <div class="cv-header-text">
+      <div class="cv-title">Research Engineer</div>
+      <div class="cv-line">Institute of Marine Sciences (ISMAR)</div>
+      <div class="cv-line">National Research Council of Italy (CNR)</div>
+      <div class="cv-meta">Dec 2026 – Present</div>
+    </div>
+  </div>
+
+  <div class="cv-content">
+    <ul class="cv-list">
+      <li>Quality control of BGC-Argo data</li>
+      <li>Modelling of biofouling affecting BGC-Argo observations</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cv-card">
+  <div class="cv-header">
+    <div class="cv-logo-box">
+      <img src="/images/School_Mar_Geo_logoISMAR.jpg">
+    </div>
+
+    <div class="cv-header-text">
       <div class="cv-title">Postdoctoral Researcher</div>
       <div class="cv-line">Institute of Marine Sciences (ISMAR)</div>
       <div class="cv-line">National Research Council of Italy (CNR)</div>
       <div class="cv-line">Rome, Italy</div>
-      <div class="cv-meta">Dec 2024 – Present · Supervisor: <a href="https://www.researchgate.net/profile/Emanuele-Organelli">Dr. Emanuele Organelli</a></div>
+      <div class="cv-meta">Dec 2024 – Dec 2026 · Supervisor: <a href="https://www.researchgate.net/profile/Emanuele-Organelli">Dr. Emanuele Organelli</a></div>
     </div>
   </div>
 
