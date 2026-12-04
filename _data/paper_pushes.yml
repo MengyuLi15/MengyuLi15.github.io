@@ -1,3 +1,21 @@
+- date: "2026-12-04"
+  generated_at: "2026-12-04 07:58 CET"
+  no_update: true
+  previous_date: "2026-12-03"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-03 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-03 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-03."
+  docx: ""
+  figure:
+  italian_phrase: "A l'alta fantasia qui mancò possa."
+  italian_source: "Dante, Commedia, Paradiso XXXIII, 142; Italian original from Kalliope"
+  italian_explanation_zh: "这句说，在这里崇高的想象力也失去了力量。它承认语言和想象在终极经验前的限度。"
+  italian_explanation_en: "Here the high imagination failed in power. The line acknowledges the limit of imagination before ultimate vision."
+  papers: []
+
 - date: "2026-12-03"
   generated_at: "2026-12-03 06:46 CET"
   no_update: true
