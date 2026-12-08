@@ -12,6 +12,35 @@
 </script>
 
 <!-- Site visit counter -->
-<script defer src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var value = document.getElementById('busuanzi_value_site_pv');
+    if (!value) return;
+    var received = false;
+    var observer = new MutationObserver(function () {
+      var count = value.textContent.trim();
+      if (/^[\d,]+$/.test(count)) {
+        received = true;
+        try { localStorage.setItem('site-visits-last-known', count); } catch (e) {}
+        observer.disconnect();
+      }
+    });
+    observer.observe(value, { childList: true, characterData: true, subtree: true });
+    function loadCounter() {
+      var script = document.createElement('script');
+      script.src = 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js';
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    loadCounter();
+    setTimeout(function () { if (!received) loadCounter(); }, 8000);
+    setTimeout(function () {
+      if (received) return;
+      var cached = null;
+      try { cached = localStorage.getItem('site-visits-last-known'); } catch (e) {}
+      value.textContent = cached && /^[\d,]+$/.test(cached) ? cached + ' (last recorded)' : 'temporarily unavailable';
+    }, 16000);
+  });
+</script>
 
 <!-- end custom footer snippets -->
