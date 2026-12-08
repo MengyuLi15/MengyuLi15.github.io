@@ -146,11 +146,15 @@ html[data-theme="dark"] .pub-thumb img {
 <div class="pub-section-title">First-author publications</div>
 
 <div class="pub-card">
+  <div class="pub-thumb">
+    <img src="/images/NC_Figure6.jpg" alt="Schematic of the biological, physical injection, and microbial carbon pumps">
+  </div>
   <div class="pub-content">
     <p class="pub-authors"><strong>Li, M.</strong>, Bellacicco, M., Kulk, G., Jönsson, B. F., Rodriguez, M., Buongiorno Nardelli, B., Sun, X., La Forgia, G., &amp; Organelli, E. (2026)</p>
     <p class="pub-title">Dissolved organic carbon production enhances carbon sequestration in a subtropical gyre</p>
     <p class="pub-journal">Nature Communications</p>
-    <p class="pub-note">Accepted</p>
+    <p class="pub-links"><a href="https://doi.org/10.1038/s41467-026-79514-5" target="_blank" rel="noopener noreferrer">DOI</a></p>
+    <p class="pub-note">Published 8 December 2026</p>
   </div>
 </div>
 
