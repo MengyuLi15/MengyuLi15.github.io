@@ -1,3 +1,21 @@
+- date: "2026-12-09"
+  generated_at: "2026-12-09 20:46 CET"
+  no_update: true
+  previous_date: "2026-12-08"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-08 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-08 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-08."
+  docx: ""
+  figure:
+  italian_phrase: "Ahi serva Italia, di dolore ostello."
+  italian_source: "Dante, Commedia, Purgatorio VI, 76; Italian original from Kalliope"
+  italian_explanation_zh: "这是但丁对意大利政治分裂的痛切感叹，意思近于“唉，受奴役的意大利，痛苦的居所”。"
+  italian_explanation_en: "This is Dante's bitter lament over political division in Italy, calling the country a dwelling place of sorrow."
+  papers: []
+
 - date: "2026-12-08"
   generated_at: "2026-12-08 18:43 CET"
   no_update: true
