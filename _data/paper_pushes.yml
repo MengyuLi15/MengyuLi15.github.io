@@ -1,3 +1,21 @@
+- date: "2026-12-10"
+  generated_at: "2026-12-10 22:53 CET"
+  no_update: true
+  previous_date: "2026-12-09"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-09 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-09 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-09."
+  docx: ""
+  figure:
+  italian_phrase: "Tu proverai sì come sa di sale lo pane altrui."
+  italian_source: "Dante, Commedia, Paradiso XVII, 58-59; Italian original from Kalliope"
+  italian_explanation_zh: "这句说“你会尝到别人的面包有多咸”，常被解读为流亡和寄人篱下的辛酸。"
+  italian_explanation_en: "The line says that one will learn how salty another person's bread tastes, a vivid image of exile and dependence."
+  papers: []
+
 - date: "2026-12-09"
   generated_at: "2026-12-09 20:46 CET"
   no_update: true
