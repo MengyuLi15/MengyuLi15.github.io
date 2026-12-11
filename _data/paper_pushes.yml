@@ -1,3 +1,21 @@
+- date: "2026-12-11"
+  generated_at: "2026-12-11 23:45 CET"
+  no_update: true
+  previous_date: "2026-12-10"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-10 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-10 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-10."
+  docx: ""
+  figure:
+  italian_phrase: "Per me si va ne la città dolente."
+  italian_source: "Dante, Commedia, Inferno III, 1; Italian original from Kalliope"
+  italian_explanation_zh: "这是地狱门铭的开头，意为“由我进入痛苦之城”。它比后面的“放弃希望”更像一段严峻旅程的入口。"
+  italian_explanation_en: "This is the opening of the inscription over Hell's gate: through me one enters the city of sorrow. It marks the threshold of a hard journey."
+  papers: []
+
 - date: "2026-12-10"
   generated_at: "2026-12-10 22:53 CET"
   no_update: true
