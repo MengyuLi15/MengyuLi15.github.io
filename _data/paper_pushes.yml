@@ -1,3 +1,21 @@
+- date: "2026-12-20"
+  generated_at: "2026-12-20 12:51 CET"
+  no_update: true
+  previous_date: "2026-12-19"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-19 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-19 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-19."
+  docx: ""
+  figure:
+  italian_phrase: "Amor, ch'al cor gentil ratto s'apprende."
+  italian_source: "Dante, Commedia, Inferno V, 100; Italian original from Kalliope"
+  italian_explanation_zh: "Francesca 叙述爱情时说，爱会迅速抓住高贵的心。这句显示但丁把爱情写得美丽又危险。"
+  italian_explanation_en: "Francesca says that love quickly takes hold of a gentle heart. The line shows love as both beautiful and dangerous."
+  papers: []
+
 - date: "2026-12-19"
   generated_at: "2026-12-19 12:39 CET"
   no_update: true
