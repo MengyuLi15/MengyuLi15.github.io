@@ -1,3 +1,21 @@
+- date: "2026-12-21"
+  generated_at: "2026-12-21 14:47 CET"
+  no_update: true
+  previous_date: "2026-12-20"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-20 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-20 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-20."
+  docx: ""
+  figure:
+  italian_phrase: "Amor condusse noi ad una morte."
+  italian_source: "Dante, Commedia, Inferno V, 106; Italian original from Kalliope"
+  italian_explanation_zh: "这句说“爱把我们带向同一场死亡”。它把浪漫叙述转为悲剧后果。"
+  italian_explanation_en: "Love led us to one death. The line turns a romantic story into the stark language of consequence."
+  papers: []
+
 - date: "2026-12-20"
   generated_at: "2026-12-20 12:51 CET"
   no_update: true
