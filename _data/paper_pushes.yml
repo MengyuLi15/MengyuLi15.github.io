@@ -1,3 +1,21 @@
+- date: "2026-12-25"
+  generated_at: "2026-12-25 14:11 CET"
+  no_update: true
+  previous_date: "2026-12-24"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-24 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-24 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-24."
+  docx: ""
+  figure:
+  italian_phrase: "La bocca sollevò dal fiero pasto."
+  italian_source: "Dante, Commedia, Inferno XXXIII, 1; Italian original from Kalliope"
+  italian_explanation_zh: "这是乌戈利诺故事的开头，画面极强：他从残酷的吞噬中抬起嘴。它代表《地狱篇》晚段的黑暗叙事力量。"
+  italian_explanation_en: "This opens Ugolino's story with a brutal visual image. It is one of Inferno's darkest and most cinematic beginnings."
+  papers: []
+
 - date: "2026-12-24"
   generated_at: "2026-12-24 14:19 CET"
   no_update: true
