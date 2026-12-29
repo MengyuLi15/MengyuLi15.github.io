@@ -15,7 +15,7 @@
               {% assign domain = base_path %}
             {% endif %}
             <li class="masthead__menu-item {% if page.url contains link.url and link.url != '/' %}selected{% endif %}">
-              <a href="{{ domain }}{{ link.url }}">{{ link.title }}</a>
+              <a href="{{ domain }}{{ link.url }}"{% if link.full_navigation %} data-full-navigation{% endif %}>{{ link.title }}</a>
             </li>
           {% endfor %}
         </ul>

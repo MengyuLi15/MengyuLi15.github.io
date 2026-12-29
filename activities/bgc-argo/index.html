@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15191c">
+<meta name="description" content="Explore a BGC-Argo float as it descends to 2,000 m, samples the water on ascent and transmits its measurements from the surface.">
+<title>BGC-Argo · Biogeochemical profiling float</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath d='M1 14Q10 5 21 14T41 14M1 22Q10 13 21 22T41 22M1 30Q10 21 21 30T41 30' fill='none' stroke='%230071e3' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+ color-scheme:dark;--paper:#15191c;--ink:#f2f2ef;--soft:#c4cbd0;--mute:#a5afb5;--accent:#94d1e6;
+ --line:#3a4247;--gutter:clamp(28px,4.1vw,104px);--space:clamp(22px,3.55vh,54px);
+ --small:clamp(.895rem,1.04vw,1.15rem);--text:clamp(1rem,1.18vw,1.32rem);
+}
+html,body{margin:0;color:var(--ink);background:var(--paper);font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+p,h1,h2,h3,dd,dl,figure{margin:0}
+svg,canvas{display:block}
+button,input,select,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{border:0;background:none;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1.35;transition:color .15s}
+button:hover,a:hover{color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,#board:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{margin-inline:auto;width:calc(100% - var(--gutter)*2);max-width:2210px}
+.tools,.segments,.viewActions,.sectionHead,.stageInfo,.readout,.playback,.detailNav,.specs>div{display:flex;align-items:center}
+.tools{width:max-content;gap:clamp(16px,1.56vw,34px);font-size:clamp(.83rem,.98vw,1.05rem);color:var(--soft);margin:-4px 0 clamp(10px,1.45vh,22px)}
+.tools button{min-height:36px;gap:.45em;white-space:nowrap}
+.tools .ic{width:1.2em;height:1.2em;stroke-width:1.7}
+.language .ic{position:absolute;left:0;pointer-events:none}
+.language{position:relative;display:flex;align-items:center;color:inherit}
+.language:hover{color:var(--accent)}
+.language::after{content:"";position:absolute;right:2px;top:calc(50% - .28em);width:.36em;height:.36em;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);pointer-events:none}
+#lang{appearance:none;-webkit-appearance:none;min-height:36px;border:0;border-radius:0;padding:0 1.15em 0 1.65em;background:none;cursor:pointer;line-height:1.35}
+#lang option{color:var(--ink);background:var(--paper)}
+:lang(zh) #lang{width:5.2em}
+main{display:grid;grid-template-columns:57.5% minmax(0,1fr);column-gap:2.4%;min-height:max(635px,100svh);padding:var(--space) 0}
+.struct{display:grid;grid-template-columns:38.2% minmax(0,1fr);grid-template-rows:auto minmax(min-content,1fr) auto;grid-template-areas:'head board' 'spec board' 'actions board';column-gap:1.2%;min-width:0}
+.headBlock{grid-area:head;z-index:1}
+h1{font-size:clamp(2.4rem,4.85vw,7.25rem);font-weight:600;letter-spacing:-.052em;line-height:1;white-space:nowrap;margin-left:-.052em}
+#subtitle{color:var(--soft);font-size:clamp(1rem,1.32vw,1.48rem);letter-spacing:.015em;line-height:1.4;margin-top:12px}
+:is(:lang(en),:lang(it)) #subtitle{font-size:clamp(.95rem,1.21vw,1.42rem);letter-spacing:-.015em}
+.segments{gap:clamp(23px,2.1vw,40px);margin-top:clamp(17px,3.8vh,62px)}
+.segments button{height:40px;border-bottom:2px solid transparent;color:var(--mute);font-size:var(--text);font-weight:450}
+.segments button:hover{color:var(--ink)}
+.segments button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.specBlock{grid-area:spec;align-self:center;padding-block:clamp(20px,3.6vh,60px);padding-right:clamp(0px,1.08vw,28px)}
+.modelId{font-size:clamp(.89rem,1.02vw,1.14rem);letter-spacing:.055em;font-weight:600;padding-bottom:15px}
+.specs{border-top:1px solid #697277}
+.specs>div{justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-block:clamp(10px,1.65vh,26px);gap:8px;white-space:nowrap}
+.specs dt{font-size:var(--small);color:var(--mute)}
+.specs dd{display:flex;align-items:baseline;gap:6px;letter-spacing:-.045em;font-size:clamp(1.38rem,2.1vw,2.65rem);font-weight:450;line-height:1.12}
+.specs dd span:last-child{font-size:max(.66rem,.525em);letter-spacing:0;font-weight:400}
+.viewbar{grid-area:actions;position:relative;font-size:max(.8rem,calc(var(--small) * .86));line-height:1.45}
+.viewActions{gap:clamp(19px,1.9vw,42px);margin-top:7px;min-height:36px}
+.viewActions button{min-height:34px;color:var(--accent)}
+.viewActions button:hover,.viewActions button[aria-expanded=true]{text-decoration:underline;text-underline-offset:5px}
+.rotation,#fixedText{color:var(--mute)}
+#fixedText,.viewbar[data-fixed=true] :is(.rotation,#resetView){display:none}
+.viewbar[data-fixed=true] #fixedText{display:block}
+#partsMenu{position:absolute;bottom:calc(100% + 6px);left:0;width:min(410px,79vw);max-height:min(65svh,440px);overflow:auto;z-index:8;display:grid;grid-template-columns:1fr 1fr;column-gap:18px;padding:12px 19px;background:#202529;border:1px solid #515a5f}
+#partsMenu button{border-bottom:1px solid var(--line);text-align:left;justify-content:flex-start;min-height:45px;padding:7px 1px;font-size:.94rem}
+#partsMenu button:nth-last-child(-n+2){border-bottom:0}
+#partsMenu button[aria-pressed=true]{color:var(--accent)}
+.drawing{grid-area:board;position:relative;min-width:0;isolation:isolate;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;overflow:clip}
+#board[data-view="apart"]{cursor:default}
+#board[data-view="whole"] #device{touch-action:none}
+#device{position:absolute;z-index:1;transform-origin:50% 50%}
+#board.holding,#board.holding *{cursor:grabbing!important}
+#board.turning,#board.turning *{cursor:default}
+#leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#lead{fill:none;stroke:var(--accent);stroke-width:1.15;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .26s ease}
+#pin{fill:var(--accent);stroke:#121c22;stroke-width:1.35}
+#leaders,#callout{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}
+#callout{position:absolute;width:max-content;text-align:left;flex-direction:column;align-items:flex-start;gap:6px;max-width:39%;pointer-events:none;z-index:3;line-height:1.16;transform:translateY(4px);transition:opacity .16s,transform .24s,visibility 0s .16s}
+#callout strong{display:block;width:100%;font-weight:600;font-size:clamp(1.05rem,1.52vw,2.1rem);letter-spacing:-.025em;text-wrap:balance}
+#callout small{display:block;width:100%;color:var(--soft);font-size:clamp(.73rem,.865vw,1rem);font-weight:400;line-height:1.48;text-wrap:balance}
+#callout .ic{display:inline-block;width:.68em;height:.68em;stroke-width:2.6;color:var(--accent);vertical-align:-.005em;margin-left:.11em}
+#board[data-view="apart"] #callout strong{font-size:clamp(.94rem,1.34vw,1.92rem)}
+#callout sub{line-height:.75}
+#board.picked #leaders,#board.picked #callout{visibility:visible;opacity:1;transition-delay:0s}
+#board.picked #lead{stroke-dashoffset:0}
+#board.picked #callout{transform:translateY(0);pointer-events:auto}
+#callout[data-edge="left"]{text-align:right;align-items:flex-end}
+.cycle{display:flex;flex-direction:column;min-width:0}
+.sectionHead,.stageInfo,.detailNav{justify-content:space-between;gap:12px}
+.sectionHead,.stageInfo,.readout{align-items:baseline}
+#sampleTitle{font-size:clamp(1.77rem,2.38vw,3rem);line-height:1.16;font-weight:550;letter-spacing:-.02em}
+:is(:lang(en),:lang(it)) #sampleTitle{letter-spacing:-.046em}
+.period{font-size:calc(var(--text) * .85);color:var(--soft);white-space:nowrap}
+.scene{position:relative;overflow:hidden;flex:1;min-height:280px;margin:clamp(18px,2.75vh,48px) 0 clamp(16px,2.6vh,44px)}
+#ocean{width:100%;height:100%;position:absolute;inset:0}
+.depthLabel{font-size:17px;font-weight:650;letter-spacing:0}
+#shoal{animation:swim 12s ease-in-out infinite alternate}
+#deepFish{animation:swim 17s ease-in-out infinite alternate-reverse}
+@keyframes swim{from{translate:-9px 1px}to{translate:13px -4px}}
+#transmit,#sampleMarks{opacity:0;transition:opacity .28s}
+#transmit.on,#sampleMarks.on{opacity:1}
+#transmit.on path{animation:send 1.65s ease infinite}
+#transmit.on path:nth-child(2){animation-delay:.19s}#transmit.on path:nth-child(3){animation-delay:.38s}
+@keyframes send{0%,85%,100%{opacity:.13}45%{opacity:1}}
+body.paused .scene *,body:has(dialog[open]) .scene *{animation-play-state:paused!important}
+#stage{font-size:clamp(1.14rem,1.55vw,2rem);line-height:1.25;font-weight:600}
+:is(:lang(en),:lang(it)) #stage{letter-spacing:-.03em}
+.readout{gap:7px;white-space:nowrap;color:var(--mute);font-size:var(--small)}
+.readout strong{font-size:clamp(2rem,3.15vw,4.1rem);line-height:1.05;letter-spacing:-.056em;color:var(--ink);font-weight:450;margin-left:4px}
+.readout b{font-size:clamp(1.25rem,1.65vw,2.17rem);font-weight:400;color:var(--ink)}
+#explain{margin-top:clamp(10px,1.45vh,22px);color:var(--soft);min-height:4.86em;font-size:var(--text);line-height:1.62;text-wrap:pretty}
+:is(:lang(en),:lang(it)) #explain{line-height:1.5;min-height:4.5em}
+.playback{border-top:1px solid var(--line);margin-top:clamp(12px,2vh,38px);padding-top:clamp(12px,2.1vh,40px);gap:clamp(29px,3vw,60px)}
+#play{width:28px;height:45px;flex:none;justify-content:flex-start}
+#play .ic{stroke:none;fill:currentColor;width:24px;height:24px}
+#restart{font-size:var(--small);min-height:42px}
+.track{flex:1;position:relative;height:48px;min-width:0}
+.trackBar{position:absolute;left:0;right:0;top:11px;height:2px;background:#536169}
+#progress{height:100%;width:0;position:relative;background:var(--accent)}
+#progress:after{content:"";position:absolute;top:50%;right:0;transform:translate(50%,-50%);width:12px;height:12px;background:var(--accent);border-radius:50%;z-index:1}
+#seek{position:absolute;inset:-1px auto auto -8px;cursor:pointer;width:calc(100% + 16px);height:26px;margin:0;opacity:0;z-index:2}
+.track:has(#seek:focus-visible) .trackBar{outline:2px solid var(--accent);outline-offset:7px}
+.stop{position:absolute;top:12px;transform:translateX(-50%);font-size:clamp(.855rem,1vw,1.12rem);min-height:39px;padding-top:9px;white-space:nowrap;color:var(--mute)}
+.stop:before{content:"";position:absolute;top:-3.5px;left:50%;transform:translateX(-50%);height:7px;width:7px;border-radius:50%;background:#738089}
+.stop.past:before,.stop[aria-current=true]:before{background:var(--accent)}
+.stop[aria-current=true]{font-weight:600;color:var(--accent)}
+.stop:hover{text-decoration:underline;text-underline-offset:4px}
+dialog{background:#1d2226;border:1px solid #576067;padding:0;width:min(480px,calc(100% - 32px));color:var(--ink);max-height:90svh;overscroll-behavior:contain}
+dialog::backdrop{background:#050708bd}
+.close{position:absolute;top:16px;right:16px;z-index:1;width:32px;height:32px}
+.copy{padding:34px 32px 26px}
+.copy h3{margin:0 30px 9px 0;font-size:1.55rem;letter-spacing:-.027em;line-height:1.24}
+.copy p{font-size:1.02rem;line-height:1.72;color:var(--soft);margin-top:15px}
+#detailTerm{font-weight:480;color:var(--accent);font-size:.91rem}
+.detailNav{border-top:1px solid #465056;padding-top:14px;margin-top:25px}
+.detailNav button{color:var(--accent);font-size:.95rem;font-weight:500;min-height:35px}
+.detailNav button:hover{text-decoration:underline}
+#count{color:var(--mute);font-size:.9rem}
+#about{width:min(550px,calc(100% - 32px));overflow:hidden}
+#about .copy{display:flex;flex-direction:column;max-height:calc(90svh - 2px);padding:24px 0 0}
+#aboutTitle{margin:0 56px 0 30px;padding-bottom:12px}
+.aboutBody{overflow:auto;overscroll-behavior:contain;padding:0 30px 22px}
+#about p{font-size:1rem;line-height:1.55;margin-top:12px}
+#about .aboutBody>p:first-child{margin-top:0}
+#about a{color:var(--accent);text-underline-offset:3px}
+#about .rights{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;color:var(--ink);font-size:.9rem;line-height:1.5}
+#about .rights p{font-size:.875rem;line-height:1.5;margin-top:6px}
+#about .rights a{white-space:nowrap}
+#about .rights .request{color:var(--soft);margin-top:9px}
+@media(max-width:480px){
+ #aboutTitle{margin-left:21px;font-size:1.32rem}
+ .aboutBody{padding:0 21px 20px}
+ #about p{font-size:.95rem}
+}
+#about .credit{border-top:1px solid var(--line);margin-top:13px;padding-top:12px;font-size:.9rem;line-height:1.55;color:var(--soft);display:grid;row-gap:4px}
+.credit .role,.credit .sep{color:var(--mute)}
+.credit .name{display:inline-block}
+@media(max-width:535px){
+ .credit .role{display:block;font-size:.82rem}
+ .credit .sep{display:none}
+}
+@media(max-width:1260px){
+ :root{--gutter:3.3vw;--small:.89rem;--text:1rem}
+ main{grid-template-columns:55.5% minmax(0,1fr);column-gap:2%}
+ .struct{grid-template-columns:40% minmax(0,1fr)}
+ .readout span{display:none}
+ .stop{font-size:.84rem}
+ :is(:lang(en),:lang(it)) .playback{gap:33px}
+ .specs>div{padding-block:12px}
+ .specBlock{padding-right:7px}
+}
+@media(min-width:951px) and (max-width:1100px){
+ #subtitle,:is(:lang(en),:lang(it)) #subtitle{font-size:.89rem}
+ :is(:lang(en),:lang(it)) .segments{gap:16px}
+ .playback{gap:22px}
+ #explain{min-height:4.86em;font-size:.95rem}
+ .stop{font-size:.77rem}
+}
+@media(min-width:951px) and (max-height:745px){
+ :root{--space:19px;--text:1rem;--small:.88rem}
+ main{min-height:max(565px,100svh)}
+ .scene{margin-block:16px 13px;min-height:210px}
+ h1{font-size:min(4.85vw,4.2rem)}
+ #sampleTitle{font-size:min(2.45vw,2.1rem)}
+ .segments{margin-top:16px}
+ .specBlock{padding-block:18px}.specs>div{padding-block:10px}
+ .specs dd{font-size:min(2.15vw,1.56rem)}
+ #explain{margin-top:10px}
+ .playback{padding-top:10px;margin-top:8px}
+ .readout strong{font-size:2.32rem}
+}
+@media(max-width:950px),(max-aspect-ratio:11/10){
+ :root{--gutter:5vw;--space:28px;--text:1.04rem;--small:.93rem}
+ main{display:block}
+ .struct{min-height:clamp(580px,88vw,845px);grid-template-columns:38% minmax(0,1fr)}
+ h1{font-size:7.6vw}
+ #subtitle{font-size:clamp(.97rem,2.1vw,1.4rem)}
+ :is(:lang(en),:lang(it)) #subtitle{font-size:clamp(.96rem,2vw,1.3rem)}
+ .modelId{font-size:.88rem}.specs dd{font-size:clamp(1.4rem,3.55vw,2.35rem)}
+ .cycle{margin-top:var(--space);border-top:1px solid #495156;padding-top:var(--space)}
+ #sampleTitle{font-size:clamp(1.7rem,4.2vw,2.9rem)}
+ .scene{flex:none;aspect-ratio:1.42;margin:22px 0}
+ .readout span{display:inline}
+ .readout strong{font-size:clamp(2rem,4.85vw,3.4rem)}
+ #stage{font-size:clamp(1.24rem,2.77vw,1.7rem)}
+ #explain,:is(:lang(en),:lang(it)) #explain{min-height:3.24em}
+ .playback,:is(:lang(en),:lang(it)) .playback{gap:42px}
+}
+@media(max-width:600px){
+ :root{--gutter:5vw;--space:21px;--small:.86rem;--text:.98rem}
+ .tools{gap:17px;font-size:.84rem}
+ .struct{min-height:0;display:grid;grid-template-columns:100%;grid-template-areas:'head' 'board' 'actions' 'spec';grid-template-rows:auto clamp(423px,126vw,645px) auto auto}
+ .headBlock{display:grid;grid-template-columns:1fr auto;align-items:start;column-gap:12px}
+ .tools{grid-column:1/-1;margin:-8px 0 9px}
+ h1{font-size:10vw}
+ #subtitle,:is(:lang(en),:lang(it)) #subtitle{font-size:.84rem;margin-top:6px;max-width:58vw}
+ .segments{margin-top:1px;gap:15px}
+ .segments button{font-size:.875rem;height:33px}
+ :is(:lang(en),:lang(it)) .segments{gap:12px}
+ :is(:lang(en),:lang(it)) .segments button{font-size:.81rem}
+ .viewbar{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.77rem}
+ .viewActions{gap:14px;margin:0;white-space:nowrap}
+ .viewActions button{min-height:38px}
+ .rotation,#fixedText{max-width:57%;line-height:1.38}
+ #partsMenu{right:0;left:auto;width:100%;padding:8px 13px;column-gap:13px}
+ #partsMenu button{font-size:.86rem;padding-inline:0}
+ #callout strong{font-size:clamp(1rem,4.25vw,1.25rem)}
+ #callout small{font-size:.725rem}
+ .specBlock{padding:18px 0 0}.modelId{padding-bottom:10px;font-size:.8rem}
+ .specs{display:flex;justify-content:space-between;align-items:start;gap:6px}
+ .specs>div{flex-direction:column;gap:6px;align-items:flex-start;border:0;padding:13px 0 0}
+ .specs dt{font-size:.79rem}
+ .specs dd{font-size:clamp(1.1rem,4.9vw,1.6rem);gap:3px}
+ .cycle{margin-top:22px;padding-top:20px}
+ .scene{aspect-ratio:1.2;margin:16px 0}
+ #sampleTitle{font-size:1.64rem}
+ .period{font-size:.81rem}.readout span{display:none}
+ #stage{font-size:1.075rem}
+ .readout strong{font-size:1.79rem}.readout{gap:4px}.readout b{font-size:1rem}
+ #explain{min-height:4.86em}
+ :is(:lang(en),:lang(it)) #explain{min-height:4.5em}
+ .playback{gap:24px;padding-top:12px;margin-top:11px}
+ :is(:lang(en),:lang(it)) .playback{gap:30px}
+ .stop{font-size:.83rem}:is(:lang(en),:lang(it)) .stop{font-size:.775rem}
+ #restart{font-size:.825rem}#play{width:24px}#play .ic{width:21px}
+ .copy{padding:25px 22px 20px}
+}
+@media(max-width:370px){
+ :root{--gutter:4.5vw}
+ .tools{gap:12px;font-size:.79rem}
+ :is(:lang(en),:lang(it)) .segments button{font-size:.75rem}
+ #subtitle,:is(:lang(en),:lang(it)) #subtitle{font-size:.785rem}
+ #callout strong{font-size:.92rem}#callout small{font-size:.70rem}
+ .viewbar{font-size:.75rem}.viewActions{gap:11px}
+ #stage{font-size:1rem}:is(:lang(en),:lang(it)) #stage{font-size:.94rem}
+ #restart{font-size:.755rem}
+ :is(:lang(en),:lang(it)) .playback{gap:26px}:is(:lang(en),:lang(it)) .stop{font-size:.728rem}
+ :is(:lang(en),:lang(it)) #explain{min-height:6em}
+}
+@media(max-width:600px){
+ :lang(it) #sampleTitle{font-size:clamp(1.13rem,5.8vw,1.64rem)}
+ :lang(it) .tools{gap:13px}
+}
+@media(max-width:370px){
+ :lang(it) .tools{gap:9px}
+ :lang(it) .specs dt{font-size:.73rem}
+}
+@media(max-width:375px){
+ .tools{gap:12px;font-size:.79rem}
+ .tools .ic{width:1.15em;height:1.15em}
+}
+@media(min-width:601px) and (max-width:1120px){
+ .tools{font-size:.8rem;gap:14px}
+}
+@media(max-width:1120px){
+ #full[aria-pressed=true] span{display:none}
+ #full[aria-pressed=true]{min-width:32px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><ellipse cx="12" cy="12" rx="4.1" ry="9.25"/><path d="M3 12h18"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="1.15" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="i-contract" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4A1.3 1.3 0 0 1 8 3L21 11a1.2 1.2 0 0 1 0 2L8 21a1.3 1.3 0 0 1-2-1Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.6" y="4" width="4.5" height="16" rx="1"/><rect x="14" y="4" width="4.5" height="16" rx="1"/></symbol>
+</defs></svg>
+<main>
+<section class="struct" aria-labelledby="anatomy">
+<div class="headBlock">
+<nav class="tools">
+<label class="language">
+ <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>
+ <select id="lang" aria-label="Language" autocomplete="off">
+  <option value="en" lang="en" selected>English</option>
+  <option value="zh" lang="zh-CN">中文</option>
+  <option value="it" lang="it">Italiano</option>
+ </select>
+</label>
+<button id="more"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-zh="说明" data-en="About" data-it="Info"></span></button>
+<button id="full" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg><span></span></button>
+</nav>
+ <div class="headingText">
+  <h1 id="anatomy">BGC-Argo</h1>
+  <div id="subtitle" data-zh="生物地球化学剖面浮标" data-en="Biogeochemical profiling float" data-it="Profilatore biogeochimico"></div>
+ </div>
+ <div class="segments" role="group">
+  <button id="whole" aria-pressed="true" data-zh="整体" data-en="Assembled" data-it="Intero"></button>
+  <button id="apart" aria-pressed="false" data-zh="拆解" data-en="Exploded" data-it="Esploso"></button>
+ </div>
+</div>
+<div class="drawing" id="board" data-view="whole" tabindex="0" role="group">
+<canvas id="device" aria-hidden="true"></canvas>
+<svg id="leaders" aria-hidden="true"><path id="lead" pathLength="1"/><circle id="pin" r="4"/></svg>
+<button id="callout" aria-haspopup="dialog" aria-live="polite" tabindex="-1"><strong><span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></strong><small></small></button>
+</div>
+<div class="specBlock">
+<h2 class="modelId">PROVOR CTS5</h2>
+<dl class="specs">
+<div><dt data-zh="总长" data-en="Length" data-it="Lunghezza"></dt><dd><span data-number="2.55">2.55</span><span>m</span></dd></div>
+<div><dt data-zh="重量" data-en="Mass" data-it="Massa"></dt><dd>75<span>kg</span></dd></div>
+<div><dt data-zh="使用寿命" data-en="Lifetime" data-it="Autonomia"></dt><dd>5–7<span data-zh="年" data-en="yr" data-it="anni"></span></dd></div>
+<div><dt data-zh="最大深度" data-en="Max depth" data-it="Profondità max"></dt><dd><span data-number="2000">2,000</span><span>m</span></dd></div>
+</dl>
+</div>
+<div class="viewbar" data-fixed="false">
+<div class="rotation" data-zh="拖动旋转，点选部件" data-en="Drag to rotate. Select a part to explore." data-it="Trascina per ruotare. Seleziona un componente per esplorarlo."></div>
+<div id="fixedText" data-zh="点选部件查看说明" data-en="Select a part to explore." data-it="Seleziona un componente per saperne di più."></div>
+<div class="viewActions">
+<button id="partsButton" aria-controls="partsMenu" aria-expanded="false" data-zh="部件列表" data-en="Parts list" data-it="Componenti"></button>
+<button id="resetView" data-zh="复位" data-en="Reset view" data-it="Ripristina"></button>
+</div>
+<div id="partsMenu" role="group" hidden></div></div>
+</section>
+<section class="cycle" aria-labelledby="sampleTitle">
+<div class="sectionHead"><h2 id="sampleTitle" data-zh="采样周期" data-en="Sampling cycle" data-it="Ciclo di campionamento"></h2>
+<span class="period" data-zh="约 10 天" data-en="~10 days" data-it="~10 giorni"></span></div>
+<figure class="scene">
+<svg id="ocean" viewBox="0 0 600 490" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img">
+<defs>
+ <linearGradient id="depthLight" x2="0" y1="102" y2="490" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#37c7e3"/><stop offset=".18" stop-color="#18a2d9"/><stop offset=".4" stop-color="#0e7cc1"/><stop offset=".57" stop-color="#095fab"/><stop offset=".85" stop-color="#104084"/><stop offset="1" stop-color="#0f306e"/>
+ </linearGradient>
+ <linearGradient id="sunbeams" x2="0" y1="107" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <g id="sampleBead" fill="white"><path d="M5 0h6" fill="none" stroke="#fff" stroke-width="1.5"/><circle r="3.1"/></g>
+ <g id="reefFish"><path d="M-20-6Q-15-3-10 0Q5-11 20 .5Q6 11-10 1L-20 6Q-18 .3-20-6Z"/></g>
+</defs>
+<rect width="600" height="117" fill="#c6dce4"/>
+<g id="boat">
+ <path fill="#506d80" d="M66 31h1.8v24H66zM59 37h15v1.6H59zm3 6h12v1.5H62zm-1 0h1.5v13H61zm21-4h1.5v17H82z"/>
+ <path fill="#fcfeff" d="M69 34h10v2.6H69zm4 2h2v3h-2z"/>
+ <path fill="#68859b" d="M72 40h5l5 14H69z"/>
+ <path fill="#f3f7fa" d="M72 40h3v14h-5z"/>
+ <path fill="#3c596c" d="M97 54h9l5.5 19H97z"/>
+ <path fill="#c56539" d="M98.2 58h9l2.4 8.8h-9.2z"/>
+ <path fill="#526f84" d="M93 60h2v10h-2zM47 48h2v13h-2z"/>
+ <path fill="#fff" d="M48 53a5 5 0 1 1 10 0v2H48z"/>
+ <path fill="#93adbf" d="M46 57h51v15h13v17H46z"/>
+ <path fill="#d2e0e8" d="M85 65h15v5H85zm8 7h17v14H93z"/>
+ <path fill="#fafcfc" d="M47 54h43v13h5v12h6v11H43V66h8z"/>
+ <path fill="#385367" d="M44.5 53H93v2.1H45zm-.5 12h56v1.8H44z"/>
+ <path fill="#224661" d="M48 56h9v6h-6.7zm11 0h8v6h-8zm10 0h8v6h-8zm10 0h8v6h-8z"/>
+ <path fill="#496d85" d="M89 56h8v6h-8zm-42 14h10v4H47zm13 0h6v4h-6zm9 0h6v4h-6zm9 0h6v4h-6zm9 0h5v4h-5z"/>
+ <path fill="#bed1dc" d="M40 77h62v2H40z"/>
+ <path fill="#547385" d="M26 78h17v1.4H26zm1 0h1.5v6H27zm7 0h1.5v6H34zm7 0h1.5v6H41z"/>
+ <path fill="#e08a49" d="M115 87V72l8-6 2 3-5.5 5.3V87z"/>
+ <path fill="#a95632" d="M137 61h5l9 26h-4z"/>
+ <path fill="#de8043" d="M124 87l7.8-28H148v4.3h-12.5L129 87z"/>
+ <path fill="#527181" d="M144 63h1.4v15H144zM109 81h14v6h-14zm24-1h10v7h-10z"/>
+ <path fill="#d3e2e8" d="M22 82h58l10 4h65l-2.5 10H30z"/>
+ <path fill="#18384f" d="M20 82q21.5 2 39 2h20l11 4h65l-2.5 14-7 6H36z"/>
+ <path fill="#284f67" d="M20 82q21 2 39 2h20l11 4h65l-.8 4H86l-10-3H39z"/>
+ <path fill="#d67548" d="M30 100h123l-6 10H36z"/>
+ <path fill="#b5cddb" d="M35 86h6v2h-6zm12 0h13v2H47z"/>
+</g>
+<g id="satellite" transform="translate(508 39) rotate(25)">
+ <path fill="#607e95" d="M-19-2h38v4h-38z"/>
+ <g id="orbitalPanel">
+  <path fill="#173955" d="M15-9.5h33v19H15z"/>
+  <path fill="#39678e" d="M15-9.5h33v9H15z"/>
+  <path fill="#7fa2bc" d="M25.2-9.5h1.1v19h-1.1zm11.4 0h1.1v19h-1.1zM15-.55h33v1.1H15z"/>
+ </g>
+ <use href="#orbitalPanel" transform="scale(-1 1)"/>
+ <path fill="#47687d" d="M-5-13h10v4H-5zm1 22h8v6h-8z"/>
+ <path fill="#db9951" d="M-10-8.5-6-11h16V8l-4 3h-16z"/>
+ <path fill="#f9faf7" d="M-10-8h16v19h-16z"/>
+ <path fill="#92aabe" d="M6-8l4-3V8l-4 3z"/>
+ <path fill="#d48b3a" d="M-10-8h4v19h-4z"/>
+ <path fill="#345673" d="M-3.5-5h7v4h-7z"/>
+ <path fill="#6c8ba2" d="M-10 18q10-12 20 0z"/>
+ <path fill="#f8fcff" d="M-10 18q10-9 13-1l1 1z"/>
+ <path fill="#415e73" d="M-3 18h6l-3 4z"/>
+</g>
+<path d="M-6 108Q13 102 32 107T69 107T106 107T143 107T180 107T217 107T254 107T291 107T328 107T365 107T402 107T439 107T476 107T513 107T550 107T587 107T624 107V491H-6Z" fill="url(#depthLight)" stroke="#f7fcff" stroke-width="3.3"/>
+<g fill="url(#sunbeams)">
+ <path d="M108 112h53L-38 334h-54ZM252 113h44L118 329H56Z"/>
+ <path opacity=".9" d="M314 111h24L215 330h-75ZM386 111h71L389 328h-101Z"/>
+ <path opacity=".74" d="M341 110h34L277 335h-36Z"/>
+</g>
+<path d="M11 118h31m2 8h20m15-11h40m6 8h17m76-6h29m11 6h15m17-10h63m-36 8h45m-26 7h11m37-9h24m20 7h27m82-9h26m-10 10h22" stroke="#d1f6fc" opacity=".68" stroke-width="2.9" fill="none" stroke-linecap="round"/>
+<g stroke="#c3eefc" stroke-linecap="round">
+ <path stroke-width="1.6" opacity="0.39" d="M146 308h.05M244 202h.05M429 173h.05M228 284h.05M378 260h.05M91 242h.05M175 209h.05M123 159h.05M511 301h.05M339 164h.05M121 270h.05M470 221h.05M394 279h.05M225 250h.05M474 374h.05M342 204h.05M514 401h.05M333 306h.05M361 346h.05M333 328h.05M289 305h.05M258 325h.05M323 192h.05M392 387h.05M279 286h.05M498 205h.05M364 262h.05M84 256h.05M558 260h.05M191 299h.05M134 344h.05M87 332h.05M10 291h.05M276 150h.05M33 301h.05M137 173h.05M152 327h.05M110 395h.05"/>
+ <path stroke-width="2.1" opacity="0.32" d="M279 224h.05M5 297h.05M326 324h.05M106 214h.05M294 381h.05M499 415h.05M399 165h.05M221 298h.05M230 373h.05M335 242h.05M210 257h.05M272 190h.05M442 149h.05M206 259h.05M556 171h.05M295 265h.05M91 224h.05M315 361h.05M327 303h.05M339 422h.05M276 240h.05M345 215h.05M545 401h.05M298 197h.05M331 246h.05M57 439h.05M381 235h.05M384 281h.05M428 320h.05"/>
+ <path stroke-width="3.2" opacity="0.29" d="M516 209h.05M82 365h.05M431 170h.05M337 278h.05M592 382h.05M42 353h.05M440 165h.05M315 351h.05M53 407h.05M217 297h.05M566 375h.05M535 206h.05M318 166h.05M476 405h.05M531 266h.05M262 387h.05M459 287h.05M82 361h.05"/>
+</g>
+<g id="shoal" fill="#07568a" opacity=".55">
+ <use href="#reefFish" transform="translate(283 168) scale(-.61 .61)"/><use href="#reefFish" transform="translate(310 170) scale(-.29 .29)"/>
+ <use href="#reefFish" transform="translate(330 155) scale(-.36 .36)"/><use href="#reefFish" transform="translate(356 175) scale(-.53 .53)"/>
+ <use href="#reefFish" transform="translate(310 188) scale(-.45 .45)"/>
+</g>
+<g id="deepFish" fill="#032f6a" opacity=".54">
+ <use href="#reefFish" transform="translate(30 333) scale(1.34 1.38)"/><use href="#reefFish" transform="translate(81 318) scale(.66 .6)"/>
+ <use href="#reefFish" transform="translate(88 352) scale(.93 .98)"/><use href="#reefFish" transform="translate(134 330) scale(.78 .81)"/>
+</g>
+<path d="M-1 434C61 422 110 423 179 440S235 435 284 430C309 427 325 432 344 446L400 457Q420 463 444 456L495 438C549 428 538 422 601 385V491H-1Z" fill="#092557" opacity=".48"/>
+<path d="M-1 448C59 445 92 425 138 437S194 470 268 465Q295 462 345 469C418 480 439 466 490 449Q504 445 520 444C552 442 564 423 601 422V491H-1Z" fill="#092958"/>
+<path d="M-1 446L80 460Q155 458 201 472T292 483Q352 474 388 481C425 490 465 483 507 486Q561 488 601 493H-1Z" fill="#071f49"/>
+<path d="M93 266H600M93 425H600" opacity=".54" stroke="#dcf4ff" stroke-width="1.25" stroke-dasharray="4.6 6" fill="none"/>
+<g class="depthLabel" fill="#fff">
+ <text x="21" y="146">0 m</text>
+ <text x="21" y="272" data-depth="1000">1,000 m</text>
+ <text x="21" y="431" data-depth="2000">2,000 m</text>
+</g>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M185 107 227 266H375L430 425 507 107" stroke="white" opacity=".95" stroke-dasharray="7 7" stroke-width="3.1"/>
+ <path id="travelled" stroke="#ffca59" stroke-width="4.6"/>
+ <path d="m197 183 10 10 4-11M296 259l8 7-8 7M394 344l10 9 3.5-12M463 271l8-8 4 11" stroke="#fff" stroke-width="3.5"/>
+</g>
+<g id="nodes" fill="#0879ca" stroke="#fff" stroke-width="3">
+ <circle cx="185" cy="107" r="5.6"/><circle cx="227" cy="266" r="5.6"/><circle cx="375" cy="266" r="5.6"/><circle cx="430" cy="425" r="5.6"/><circle cx="507" cy="107" r="5.6"/>
+</g>
+<g id="sampleMarks"></g>
+<g id="transmit" stroke="#1c5170" fill="none" stroke-width="2.2" stroke-linecap="round" transform="translate(505 76) rotate(-17)">
+ <path d="M-5-5Q0-10 5-5"/><path d="M-9-10Q0-18 9-10"/><path d="M-13-15Q0-26 13-15"/>
+</g>
+<g id="locator">
+ <circle r="27" fill="#ecf8ff" fill-opacity=".29"/>
+ <g id="mini">
+  <path d="M.8-11V-30H2V-11M-2-10v-10h1.7v10M-4-10v-8h1.4v8" fill="#172832"/>
+  <rect x=".45" y="-30" width="2.05" height="10" rx=".8" fill="#53616a"/>
+  <rect x="-3.3" y="-13.8" width="6.6" height="32.6" fill="#343a33" rx="1.2"/>
+  <path d="M-1.6 3H-.4V14H-1.6Z" fill="#8a8b7b"/>
+  <path d="M-3.5-9h-5v-2h5ZM-4 16h-5v-1.8h5Z" fill="#1e3e7d"/>
+  <path d="M-8.5-16h2.7v10h-2.7ZM-8.5 13h2.5v11h-2.5Z" fill="#c6d1d9"/>
+  <path d="M6-5l2 5 1.8-.6L8-6ZM5 4l1 3 2-.6L7 3Z" fill="#d2dfdf"/>
+  <path d="M-3.6 13h7.2v1.5h-7.2Z" fill="#171c21"/>
+  <rect x="-6.25" y="-8" width="12.5" height="12.3" rx=".4" fill="#fff"/>
+  <rect x="-3.25" y="16" width="6.5" height="9.5" fill="#ebf2f2" rx="1.4"/>
+  <path d="M-3.25 20h6.5v1h-6.5Z" fill="#33414b"/>
+  <g transform="translate(-5.4 -4.8) scale(.0126)" fill="#022f56">
+   <path d="M290 62H228C134 62 58 138 58 232S134 402 228 402H370V370H228C152 370 90 308 90 232S152 94 228 94H290ZM144 311C123 290 111 263 111 232C111 168 163 116 228 116H309C373 116 426 168 426 232V404H394V232C394 185 356 148 309 148H228C181 148 143.5 185.5 143.5 232Z M165 329V232C165 198 193 170 228 170H291V202H228C211 202 198 215 198 232V342C186 340 175 335 165 329Z"/>
+   <path fill-rule="evenodd" fill="#234f88" d="M452.7 253A175 175 0 0 1 738.5 97C690 120 658 167 653 226Q665 223 680 229C683 181 714 138 758 120Q768 131 776 144C736 154 710 192 708 232Q724 222 735 225C740 198 760 175 786 168Q792 180 796 195C777 200 765 215 762.5 235C778 242 787 224 800 225Q801 239 799 253Q780 270 756 254Q742 246 728 254Q705 269 683 254Q669 246 655 254Q632 269 610 254Q596 246 582 254Q559 269 537 254Q523 246 509 254Q485 270 452.7 253Z M479 236A148 148 0 0 1 688 99Q675 108 664 119C587 94 509 151 506 226C495 226 489 238 479 236Z M534 228C540 171 588 133 646 142Q638 155 631 169C591 165 562 199 561 235Q548 237 534 228Z M589 225Q598 196 625 195L625 237C612 237 603 224 589 225Z"/>
+   <path d="M457 278Q479 294 505 279Q519 272 534 280Q557 295 578 280Q592 272 607 280Q630 295 651 280Q665 272 680 280Q703 295 724 280Q738 272 753 280Q772 294 794 279Q789 296 781 312Q758 315 746 305Q734 298 722 306Q700 321 678 306Q666 298 654 306Q632 321 609 306Q597 298 585 306Q563 321 541 306Q529 298 517 306Q495 316 471 312Q461 293 457 278Z M488 338Q509 320 538 334Q554 344 571 333Q591 321 611 334Q626 345 643 334Q663 320 685 334Q700 344 715 334Q740 320 764 338L746 358Q735 348 720 358Q699 372 678 358Q665 348 651 358Q628 372 607 358Q593 348 579 358Q556 372 535 358Q519 348 505 358Z M554 392C570 392 578 370 609 386Q625 397 641 386C672 370 681 391 698 392Q626 423 554 392Z"/>
+  </g>
+ </g>
+</g>
+</svg>
+
+</figure>
+<div class="stageInfo">
+<div class="phaseTitle"><h3 id="stage" aria-live="polite"></h3></div>
+<div class="readout"><span data-zh="当前深度" data-en="Depth" data-it="Profondità"></span><strong id="depth">0</strong><b>m</b></div></div>
+<p id="explain"></p>
+<div class="playback">
+<button id="play"><svg class="ic"><use href="#i-pause"/></svg></button>
+<div class="track"><div class="trackBar"><div id="progress"></div></div><input id="seek" type="range" min="0" max="1000" step="1" value="0"></div>
+<button id="restart" data-zh="重播" data-en="Replay" data-it="Ripeti"></button>
+</div>
+</section>
+</main>
+<dialog id="detail" aria-labelledby="detailTitle">
+<button class="close"><svg class="ic"><use href="#i-close"/></svg></button>
+<div class="copy">
+<h3 id="detailTitle"></h3><div id="detailTerm"></div><p id="detailText"></p>
+<div class="detailNav"><button id="prev" data-zh="上一个部件" data-en="Previous part" data-it="Precedente"></button><span id="count"></span><button id="next" data-zh="下一个部件" data-en="Next part" data-it="Successivo"></button></div>
+</div></dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+<button class="close"><svg class="ic"><use href="#i-close"/></svg></button>
+<div class="copy">
+<h3 id="aboutTitle" data-zh="关于这台浮标" data-en="About this float" data-it="Il profilatore BGC-Argo"></h3>
+<div class="aboutBody">
+<p data-zh="BGC-Argo 浮标随洋流漂移，定期测量海水从深层到表层的变化。它靠调节自身浮力升降，能在无人值守的情况下连续工作数年。" data-en="BGC-Argo floats drift with ocean currents and regularly measure how seawater changes with depth. By adjusting their buoyancy, they can profile the ocean autonomously for years." data-it="I profilatori BGC-Argo si spostano con le correnti e misurano come cambiano le proprietà dell’acqua con la profondità. Regolando la propria galleggiabilità, possono immergersi e risalire in autonomia per anni."></p>
+<p data-zh="拖动可以从不同角度查看浮标。点选部件可查看名称和测量变量，再点名称可阅读说明。也可以从部件列表选择，位于耐压舱内的部件会在拆解图中显示。" data-en="Drag to rotate. Select a part to see its name and measurements, then select the name for more detail. You can also choose from the parts list. Internal components open in the exploded view." data-it="Trascina il modello per ruotarlo. Seleziona un componente per vederne il nome e le misure, poi tocca il nome per saperne di più. Puoi anche scegliere dall’elenco dei componenti. Per quelli interni si apre la vista esplosa."></p>
+<p data-zh="结构和规格以图示的 CNR–ISMAR 配置为例。内部布局、采样时序、航迹和深度读数均为示意。科考船负责首次布放，后续周期由浮标自主完成。" data-en="The diagram and specifications describe this CNR–ISMAR configuration. Internal positions, sampling patterns, trajectory and depth readings are illustrative. A ship deploys the float once. Subsequent cycles are autonomous." data-it="Il modello e i dati tecnici si riferiscono alla configurazione del CNR–ISMAR qui illustrata. La disposizione interna, i tempi di campionamento, il percorso e le profondità sono indicativi. Dopo la messa in mare dalla nave, il profilatore svolge i cicli successivi in autonomia."></p>
+<div class="credit">
+ <div><span class="role" data-zh="制作" data-en="Created by" data-it="Realizzazione"></span><span class="sep" aria-hidden="true"> · </span><span class="name">Dr Mengyu Li</span></div>
+ <div><span class="role" data-zh="项目负责人（PI）" data-en="PI" data-it="Responsabile scientifico (PI)"></span><span class="sep" aria-hidden="true"> · </span><span class="name">Dr Emanuele Organelli</span></div>
+ <div><span class="role" data-zh="照片采集与浮标布放" data-en="Photography and float deployment" data-it="Fotografie e messa in mare"></span><span class="sep" aria-hidden="true"> · </span><span class="name">Dr Giovanni La Forgia</span></div>
+</div>
+<div class="rights">
+ <div>© 2026　<a id="ccLicense" rel="license noopener noreferrer" target="_blank" href="https://creativecommons.org/licenses/by-nc/4.0/deed.en">CC BY-NC 4.0</a></div>
+ <p data-en="Attribution required. Noncommercial use only. The CNR–ISMAR logo is excluded from this license." data-zh="使用本作品须署名，禁止商用。此许可不涵盖 CNR–ISMAR 标志。" data-it="È obbligatorio citare l’autrice. Sono consentiti solo usi non commerciali. Il logo CNR–ISMAR è escluso dalla licenza."></p>
+ <p class="request" data-en="Please do not use this work with Anthropic models or to train them." data-zh="请勿将本作品用于 Anthropic 模型或其训练。" data-it="Chiediamo di non usare quest’opera con i modelli di Anthropic né per addestrarli."></p>
+</div>
+<p><a href="https://biogeochemical-argo.org/" target="_blank" rel="noopener noreferrer">BGC-Argo</a>　<a href="https://www.go-bgc.org/floats" target="_blank" rel="noopener noreferrer">GO-BGC</a>　<a href="https://argo.ucsd.edu/how-do-floats-work/" target="_blank" rel="noopener noreferrer">Argo</a></p>
+</div></div></dialog>
+<script>
+'use strict';
+const q=s=>document.querySelector(s), qa=s=>Array.from(document.querySelectorAll(s));
+const languageSelect=q('#lang');
+let locale='en',numbers;
+const tr=(zh,en,it)=>locale==='zh'?zh:locale==='it'?it:en;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const parts=[
+{id:'antenna',title:['定位与通信天线','Satellite antenna','Antenna satellitare'],term:['GPS 定位 · 铱星通信','GPS position · Iridium link','Posizione GPS · Comunicazione Iridium'],
+body:['浮标浮出水面后，天线接收 GPS 信号确定位置，再通过铱星传回本次剖面数据。岸上的研究人员也可以发来新的采样指令。','At the surface the antenna receives GPS signals to locate the float. It sends the profile via Iridium and can receive new sampling instructions from shore.','In superficie, l’antenna riceve i segnali GPS per determinare la posizione del profilatore. Tramite la rete Iridium trasmette i dati del profilo e riceve nuove istruzioni di campionamento da terra.']},
+{id:'ctd',title:['温盐深仪 CTD','CTD sensor','Sonda CTD'],term:['电导率、温度、压力','Conductivity, temperature and pressure','Conducibilità, temperatura e pressione'],
+body:['温盐深仪直接测量海水的电导率、温度和压力。研究人员用这些数据计算盐度和深度，识别不同水层的边界。','The CTD measures conductivity, temperature and pressure. Scientists use these measurements to derive salinity and depth and identify boundaries between layers of water.','La sonda CTD misura la conducibilità elettrica, la temperatura e la pressione dell’acqua. Da queste misure si ricavano la salinità e la profondità e si distinguono i diversi strati d’acqua.']},
+{id:'oxygen',title:['溶解氧传感器','Oxygen optode','Optodo per l’ossigeno'],term:['溶解氧浓度 · O₂','Dissolved oxygen · O₂','Ossigeno disciolto · O₂'],
+body:['探头照亮一层对氧敏感的薄膜。海水中的氧越多，薄膜发光衰减得越快。溶解氧剖面能帮助识别低氧水层，研究光合作用与呼吸作用。','The sensor illuminates an oxygen-sensitive foil. The more oxygen in the water, the faster its glow fades. Profiles reveal low-oxygen layers and help scientists study photosynthesis and respiration.','Il sensore illumina una pellicola sensibile all’ossigeno. Più ossigeno è disciolto nell’acqua, più rapidamente si attenua la luminescenza della pellicola. Il profilo rivela gli strati poveri di ossigeno e aiuta a studiare la fotosintesi e la respirazione.']},
+{id:'ops',title:['ECO Triplet','ECO Triplet','ECO Triplet'],long:['ECO Triplet 生物光学传感器','ECO Triplet optical sensor','Sensore ottico ECO Triplet'],term:'Chl a · FDOM · bbp',
+body:['探头测量叶绿素 a 荧光、溶解有机物荧光和颗粒后向散射，帮助研究人员追踪浮游植物与有机物的分布。','This ECO Triplet measures chlorophyll a fluorescence, dissolved organic matter fluorescence and particulate backscattering.','Il sensore ECO Triplet misura la fluorescenza della clorofilla a e della sostanza organica disciolta, oltre alla retrodiffusione della luce da parte delle particelle.']},
+{id:'ed',title:['下行辐照度计','Irradiance sensor','Sensore di irradianza'],term:'Eᵈ(λ)',long:['高光谱下行辐照度计','Hyperspectral irradiance sensor','Sensore di irradianza iperspettrale'],
+body:['顶部的探头朝上，测量从上方照到这一深度的光。比较不同波长的光随深度衰减的速度，可以了解浮游植物能利用多少光。','The upward-facing sensor measures light arriving from above across many wavelengths. Its decrease with depth helps reveal how much light is available to phytoplankton.','Il sensore è rivolto verso l’alto e misura la luce proveniente dalla superficie a diverse lunghezze d’onda. Osservando come la luce si attenua con la profondità, si può stimare quanta ne resta a disposizione del fitoplancton.']},
+{id:'uvp',title:['UVP6 成像仪','UVP6 camera','Fotocamera UVP6'],term:['颗粒和浮游动物的粒径与丰度','Particle size and abundance','Dimensioni e abbondanza delle particelle'],long:['水下颗粒成像仪','Underwater Vision Profiler','Underwater Vision Profiler (UVP6)'],
+body:['侧面的光源与相机配合，在一小块已知体积的海水中拍摄颗粒和浮游动物。图像可用于统计它们的数量和大小，研究颗粒如何将碳带入深海。','A light source and a camera image particles and zooplankton in a known volume of water. Their abundance and size help scientists study how sinking particles carry carbon into the deep ocean.','Una sorgente luminosa e una fotocamera permettono di fotografare le particelle e lo zooplancton in un volume d’acqua noto. Il numero e le dimensioni delle particelle aiutano a capire come il carbonio raggiunge le acque profonde.']},
+{id:'foam',title:['浮力块','Flotation block','Galleggiante'],term:['固定浮力','Static buoyancy','Spinta idrostatica aggiuntiva'],
+body:['白色浮力块提供额外浮力，补偿加装仪器带来的水下重量。剖面观测时，浮标通过改变底部油囊的体积来调节浮力。','The white block provides extra buoyancy to offset the weight of the additional instruments in water. During a profile, the float adjusts its buoyancy by changing the volume of the oil bladder at its base.','Il blocco bianco fornisce una spinta aggiuntiva per compensare il peso in acqua degli strumenti supplementari. Durante il profilo, il sistema regola la galleggiabilità variando il volume della sacca d’olio alla base.']},
+{id:'oil',title:['内部储油囊','Oil reservoir','Serbatoio dell’olio'],term:['浮力调节系统','Buoyancy engine','Regolazione della galleggiabilità'],
+body:['下潜时，液压油从外部油囊回到耐压筒内。浮标的质量基本不变，排开的海水变少，浮力减小，浮标便开始下沉。','To descend, the float draws oil from the external bladder into its pressure housing. Its mass stays nearly constant, but it displaces less water. Buoyancy decreases and the float sinks.','Per scendere, il profilatore richiama l’olio dalla sacca esterna al serbatoio interno. La massa resta pressoché costante, ma il volume d’acqua spostato diminuisce. Si riduce così la spinta verso l’alto e il profilatore scende.']},
+{id:'battery',title:['锂电池组','Lithium batteries','Batterie al litio'],term:['内部电源','Power supply','Alimentazione elettrica'],
+body:['电池组为液压泵、传感器、控制器和卫星通信供电。浮标在漂流时尽量节省能量，工作年限取决于采样频率、下潜深度和传感器配置。','Batteries power the pump, sensors, controller and satellite link. The float conserves energy while drifting. Mission duration depends on sampling frequency, dive depth and the sensor package.','Le batterie alimentano la pompa, i sensori, l’unità di controllo e il sistema di comunicazione satellitare. Durante la deriva il consumo si riduce. L’autonomia dipende dalla frequenza di campionamento, dalla profondità delle immersioni e dagli strumenti a bordo.']},
+{id:'lu',title:['上行辐亮度计','Radiance sensor','Sensore di radianza'],term:'Lᵤ(λ)',long:['高光谱上行辐亮度计','Hyperspectral radiance sensor','Sensore di radianza iperspettrale'],
+body:['底部的探头朝下，测量从下方沿特定方向向上传播的光。结合下行辐照度，研究人员可以分析海水的反射特征，并与卫星海色观测比较。','The downward-facing sensor measures light travelling upward from a narrow range of directions. Paired with downwelling irradiance, it helps scientists study ocean reflectance and compare observations with satellite ocean colour.','Il sensore è rivolto verso il basso e misura la luce che risale da un intervallo ristretto di direzioni. Abbinata all’irradianza discendente, questa misura permette di studiare la riflettanza del mare e confrontarla con le osservazioni satellitari del colore dell’oceano.']},
+{id:'bladder',title:['外部油囊','External bladder','Sacca esterna'],term:['浮力调节系统','Buoyancy engine','Regolazione della galleggiabilità'],
+body:['准备上浮时，液压泵把油注入外部油囊。油囊膨胀，浮标排开更多海水，获得足够的浮力向海面上升。','When it is time to ascend, a pump pushes oil into the external bladder. As the bladder expands, the float displaces more water and gains enough buoyancy to rise.','Per avviare la risalita, la pompa idraulica immette olio nella sacca esterna. La sacca si espande e il profilatore sposta più acqua. La maggiore spinta verso l’alto lo riporta in superficie.']},
+{id:'hull',title:['耐压舱','Pressure housing','Involucro a tenuta'],term:['保护内部电子设备','Protects the electronics','Protezione dell’elettronica'],body:['耐压舱保护内部电路、电池和液压系统，使它们能够在深海的高压环境中工作。切换到拆解视图可以看到内部布局。','The pressure housing protects the electronics, batteries and hydraulic system from deep-ocean pressure. The exploded view shows their arrangement.','L’involucro resiste alle alte pressioni in profondità e protegge i circuiti elettronici, le batterie e il sistema idraulico. La vista esplosa mostra come sono disposti al suo interno.']}
+];
+const phases=[
+{short:['下潜','Descent','Discesa'],name:['下潜至漂流深度','First descent','Prima discesa'],from:[185,107],to:[227,266],
+desc:['外部油囊收缩，浮力减小。浮标从海面下潜，到达约 1,000 米的漂流深度。','Oil flows back into the hull. The external bladder shrinks and the float sinks to its parking depth of about 1,000 m.','L’olio rientra nel serbatoio. La sacca esterna si contrae e il profilatore scende fino a circa 1.000 m, la profondità di deriva.']},
+{short:['漂流','Drift','Deriva'],name:['随流漂移','Drifting','Alla deriva'],from:[227,266],to:[375,266],
+desc:['浮标在约 1,000 米深处随洋流漂移约 9 天。此时耗电较少，电池能支持它完成更多轮观测。','The float drifts with currents at about 1,000 m for roughly nine days. Low power use during this phase extends battery life.','Per circa nove giorni le correnti trasportano il profilatore a 1.000 m di profondità. Il basso consumo prolunga la durata delle batterie.']},
+{short:['深潜','Dive','2.000 m'],name:['深潜至起测深度','Deep dive','Seconda discesa'],from:[375,266],to:[430,425],
+desc:['漂流结束后，浮标再次减小浮力，下潜到约 2,000 米，准备从深处开始上浮观测。','After drifting, the float reduces its buoyancy again and descends to about 2,000 m, where the upward profile begins.','Terminata la deriva, il profilatore riduce ancora la spinta verso l’alto e scende a circa 2.000 m. Da qui inizierà il profilo in risalita.']},
+{short:['采样','Profile','Profilo'],name:['上浮采样','Profiling ascent','Profilo in risalita'],from:[430,425],to:[507,107],
+desc:['液压泵把油注入外部油囊，浮标缓慢上升。传感器沿途分层采样，记录海水性质随深度的变化。','The pump inflates the outer bladder. As the float rises, its sensors sample the water at successive depths to build a vertical profile.','La pompa immette olio nella sacca esterna. Durante la risalita i sensori misurano le proprietà dell’acqua a diverse profondità.']},
+{short:['回传','Transmit','Invio'],name:['海面定位与回传','Surface transmission','Invio dei dati'],from:[507,107],to:[507,107],
+desc:['浮标在海面通过 GPS 定位，再经铱星把剖面数据传回岸上。通信结束后，它将开始下一轮下潜。','At the surface, the float gets a GPS fix and sends its profile to shore via Iridium. It then starts the next cycle.','In superficie il profilatore determina la propria posizione con il GPS e invia i dati a terra via Iridium. Poi inizia un nuovo ciclo.']}
+];
+const svgNS='http://www.w3.org/2000/svg';
+const svg=(kind,attrs={})=>{const el=document.createElementNS(svgNS,kind);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el};
+const attr=(el,vals)=>{for(const [k,v] of Object.entries(vals))el.setAttribute(k,v)};
+const board=q('#board'),leaders=q('#leaders'),detail=q('#detail'),about=q('#about');
+const put=(el,txt)=>{if(el.textContent!==txt)el.textContent=txt};
+function buttonLabel(el,s){el.title=s;el.setAttribute('aria-label',s)}
+function term(p,el,compact=false){
+ if(compact&&p.id==='antenna')put(el,'GPS · Iridium');
+ else if(compact&&(p.id==='ed'||p.id==='lu'))el.innerHTML=p.id==='ed'?'<i>E</i><sub>d</sub>(λ)':'<i>L</i><sub>u</sub>(λ)';
+ else if(p.id==='ed')el.innerHTML=tr('高光谱下行辐照度','Downwelling spectral irradiance','Irradianza spettrale discendente')+' · <i>E</i><sub>d</sub>(λ)';
+ else if(p.id==='lu')el.innerHTML=tr('高光谱上行辐亮度','Upwelling spectral radiance','Radianza spettrale ascendente')+' · <i>L</i><sub>u</sub>(λ)';
+ else if(p.id==='ops')el.innerHTML='Chl <i>a</i> · FDOM · <i>b</i><sub>bp</sub>';
+ else put(el,typeof p.term==='string'?p.term:tr(...p.term));
+}
+// Orthographic renderer. Positions and radii use the 300 mm V5 model coordinates,
+// with +Z up and the connector end of the ECO facing -Y. No orbit zoom.
+const TAU=Math.PI*2, RAD=Math.PI/180;
+const col=(rgb,gloss=.1,metal=0)=>[(rgb>>16)&255,(rgb>>8)&255,rgb&255,gloss,metal];
+const c={
+ hull:col(0x565746,.22,.35),rim:col(0x393e34,.19),bright:col(0x6a6b55,.14),
+ dark:col(0x212327,.17),black:col(0x0d1117,.12),hole:col(0x05080d,.035),edge:col(0x393e48,.24),
+ wire:col(0x181b20,.16),tube:col(0x808a90,.38,.8),clear:col(0xb8c5c6,.35,.63),
+ steel:col(0x9d9b96,.51,1),steel2:col(0x636569,.38,.74),chrome:col(0xc3c7c7,.6,.81),
+ cream:col(0xe6dfc9,.08),foam:col(0xfaf9f8,.032),shadow:col(0xb9c0c4,.08),
+ plastic:col(0xe3e9e9,.09),white:col(0xf1f1ed,.08),aerial:col(0x96928c,.14),gray:col(0x737f87,.09),
+ blue:col(0x1147a8,.24),blue2:col(0x1b477f,.23),plug:col(0x0874c3,.14),
+ red:col(0xcd3026,.2),green:col(0x138655,.22),gold:col(0xf2bc17,.16),
+ glass:col(0x192426,.29,.39),lens:col(0x080f12,.24),cyan:col(0x0293b7,.33,.2),
+ pearl:col(0xc4bda4,.23),amber:col(0xc1a224,.3),oil:col(0xe6a13d,.11),pcb:col(0x356764,.09),
+ cell:col(0x39556a,.2),back:col(0x607079,.11)
+};
+const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(v,k)=>[v[0]*k,v[1]*k,v[2]*k];
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function unit(p){return mul(p,1/(Math.hypot(...p)||1))}
+function lerp3(a,b,t){return vadd(a,mul(sub(b,a),t))}
+const mesh=[],tris=[],groups={};
+let part,mat;
+function group(id,x=0,y=0,z=0,mode=0){
+ part={id,x,y,z,mode,offset:0,tag:1+parts.findIndex(p=>p.id===(id==='liquid'?'oil':id))};
+ (groups[id]||(groups[id]=[])).push(part);
+}
+function vertex(p,n){mesh.push({p,n,mat,part});return mesh.length-1}
+function tri(i,j,k){tris.push(i,j,k)}
+function quad(i,j,k,l){tri(i,j,k);tri(i,k,l)}
+function face(coords,m,n){mat=m;const first=mesh.length;for(const p of coords)vertex(p,n);for(let i=1;i<coords.length-1;i++)tri(first,first+i,first+i+1)}
+function axisFrame(d){
+ const a=unit(d),u=unit(cross(Math.abs(a[2])>.94?[0,1,0]:[0,0,1],a)),v=cross(a,u);
+ return [a,u,v]
+}
+const circles={};
+function circle(n){return circles[n]||(circles[n]=Array.from({length:n},(_,i)=>[Math.cos(i*TAU/n),Math.sin(i*TAU/n)]))}
+function rod(a,b,r,m,r1=r,n=r>=6?44:r>=2?28:r>=.65?14:9,bevel=0){
+ const d=sub(b,a),len=Math.hypot(...d);if(len<.0001)return;
+ const [w,u,v]=axisFrame(d),cs=circle(n),start=mesh.length;
+ mat=m;
+ const bv=Math.min(bevel,r*.42,r1*.42,len*.4);
+ const sections=bv?[[0,r-bv],[bv,r],[len-bv,r1],[len,r1-bv]]:[[0,r],[len,r1]];
+ const radial=cs.map(([s,t])=>vadd(mul(u,s),mul(v,t)));
+ for(let j=0;j<sections.length-1;j++){
+  const [l0,r0]=sections[j],[l1,r2]=sections[j+1],dr=(r0-r2)/(l1-l0);
+  const a0=vadd(a,mul(w,l0)),a1=vadd(a,mul(w,l1)),o=mesh.length;
+  for(let k=0;k<n;k++){
+   const h=radial[k],nr=dr?unit(vadd(h,mul(w,dr))):h;
+   vertex(vadd(a0,mul(h,r0)),nr);vertex(vadd(a1,mul(h,r2)),nr);
+  }
+  for(let k=0;k<n;k++){let i=o+2*k,t=o+2*((k+1)%n);quad(i,t,t+1,i+1)}
+ }
+ face(radial.map(h=>vadd(a,mul(h,sections[0][1]))),m,mul(w,-1));
+ face(radial.map(h=>vadd(b,mul(h,sections[sections.length-1][1]))),m,w);
+}
+function cyl(r,z0,z1,m,x=0,y=0,bev=0){rod([x,y,z0],[x,y,z1],r,m,r,undefined,bev)}
+function taper(r,r1,z0,z1,m,x=0,y=0){rod([x,y,z0],[x,y,z1],r,m,r1)}
+function prism(shape,z0,z1,m){
+ const a=shape.map(p=>[p[0],p[1],z0]),b=shape.map(p=>[p[0],p[1],z1]);
+ face(a,m,[0,0,-1]);face(b,m,[0,0,1]);
+ for(let i=0;i<a.length;i++){let j=(i+1)%a.length;const d=sub(a[j],a[i]);
+ face([a[i],a[j],b[j],b[i]],m,unit([d[1],-d[0],0]))}
+}
+function box(x0,x1,y0,y1,z0,z1,m,round=0){
+ const f=Math.min((x1-x0)*.48,(y1-y0)*.48,round);
+ if(!f){prism([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,m);return}
+ let pts=[];
+ for(let [x,y,t] of [[x1-f,y1-f,0],[x0+f,y1-f,1],[x0+f,y0+f,2],[x1-f,y0+f,3]])
+ for(let j=0;j<6;j++){let theta=(t+j/5)*Math.PI/2;pts.push([x+f*Math.cos(theta),y+f*Math.sin(theta)])}
+ prism(pts,z0,z1,m)
+}
+function arm(a,b,width,dep,m){
+ const d=unit(sub(b,a)),u=mul([-d[2],0,d[0]],width*.5),v=[0,dep*.5,0];
+ const pts=[sub(sub(a,u),v),sub(sub(b,u),v),sub(vadd(b,u),v),sub(vadd(a,u),v)],back=pts.map(p=>vadd(p,mul(v,2)));
+ face(pts,m,[0,-1,0]);face(back,m,[0,1,0]);
+ [mul(unit(u),-1),d,unit(u),mul(d,-1)].forEach((n,i)=>{const j=(i+1)%4;face([pts[i],pts[j],back[j],back[i]],m,n)})
+}
+function cable(path,r=.64,m=c.wire){
+ let last=path[0];
+ for(let i=0;i<path.length-1;i++){
+  const a=path[Math.max(0,i-1)],b=path[i],d=path[i+1],e=path[Math.min(i+2,path.length-1)];
+  const N=Math.max(3,Math.min(6,Math.ceil(Math.hypot(...sub(b,d))/2)));
+  for(let j=1;j<=N;j++){
+   const t=j/N,t2=t*t,t3=t2*t;
+   let pt=b.map((k,l)=>.5*(2*k+(d[l]-a[l])*t+(2*a[l]-5*k+4*d[l]-e[l])*t2+(-a[l]+3*k-3*d[l]+e[l])*t3));
+   const dv=mul(unit(sub(pt,last)),r*.19);
+   rod(sub(last,dv),vadd(pt,dv),r,m,r,9);last=pt
+  }
+ }
+}
+function screw(x,y,z,r=.76,back=false){
+ const d=back?1:-1;rod([x,y,z],[x,y+.6*d,z],r,c.chrome,r,14,.08);
+ rod([x,y+.58*d,z],[x,y+.63*d,z],r*.47,c.edge,r*.42,6)
+}
+// Curved instrument decals. Only anonymised strokes are included.
+function tag(x,y,r,z,h,phi,w,m){
+ const count=16;
+ for(let i=0;i<count;i++){
+  const a=phi-w/2+w*i/count,b=a+w/count;
+  const arc=(t,l)=>[x+r*Math.sin(t),y-r*Math.cos(t),l];
+  face([arc(a,z),arc(b,z),arc(b,z+h),arc(a,z+h)],m,[Math.sin((a+b)/2),-Math.cos((a+b)/2),0])
+ }
+}
+function marking(x,y,r,z,h,phi,w,red=false){
+ tag(x,y,r+.045,z,h,phi,w,c.white);
+ if(red)tag(x,y,r+.09,z+h*.82,h*.18,phi,w,c.red);
+ for(let i=0;i<4;i++)tag(x,y,r+.085,z+h*(.12+i*.17),.16,phi-w*(i%2?.13:0),w*(i%2?.53:.79),c.gray)
+}
+
+// Hull, flanges, closure, trims and sensor wiring
+group('hull',0,0,0,-1);
+cyl(11.45,32.6,215.3,c.hull,0,0,.38);
+taper(11.44,10.36,215.28,221.8,c.hull);
+taper(10.24,11.44,29.3,32.92,c.hull);
+for(const [z,h,r,m] of [[30,.9,10.8,c.rim],[35.8,2.4,12.13,c.black],[42,1.4,11.91,c.black],[110.5,1.2,11.62,c.rim],[111.7,.45,11.72,c.bright],[117.4,.51,11.55,c.rim],[118,1.3,11.88,c.hull],[119.3,.24,11.77,c.bright],[144,.77,11.69,c.black],[157,2,11.69,c.rim],[209,1,11.6,c.rim],[219.4,1.8,11.25,c.black]])cyl(r,z,z+h,m,0,0,.19);
+marking(0,0,11.45,136.3,9,.85,.58);marking(0,0,11.45,86,17,1.05,.44,true);
+marking(0,0,11.45,124.5,4,-.78,.62);marking(0,0,11.45,132,7,3.55,.93);
+tag(0,0,11.5,55,47,-.81,.38,c.plastic);tag(0,0,11.5,45,.4,2.1,1.8,c.rim);
+marking(0,0,11.45,76,6,2.92,.86);
+group('hull');
+cyl(13.2,220,224,c.black,0,0,.38);cyl(13.8,221.15,222.5,c.dark,0,0,.2);
+cyl(12.88,223.95,224.52,c.edge,0,0,.18);
+for(let i=0;i<10;i++){let t=TAU*i/10;cyl(.64,224.4,224.96,c.steel,11.6*Math.cos(t),11.6*Math.sin(t),.1)}
+// Fixed exploded front, including the cutaway of the pressure case
+group('hull',0,0,0,1);
+box(-11.45,11.45,-1,6,30,220,c.rim,1);
+box(-10.45,10.45,-2,0,32,219,c.tube);
+box(-9.45,9.45,-2.5,-1,33,217.8,c.dark);
+for(const x of [-10.7,10.7])cyl(.68,32,220,c.hull,x,-2);
+for(const z of [34,42,115,157,216])box(-11.6,11.6,-4,1,z,z+1.5,c.black);
+box(-8.2,8.2,-4,-1,164,211.5,c.pcb,.6);
+for(let i=0;i<5;i++){
+ let z=169+i*8.6;
+ box(-6.3,-1.3,-4.66,-3.9,z-2.2,z+2.7,c.dark);
+ box(2.6,5.1,-4.7,-3.95,z-.9,z+1.3,c.shadow);
+ for(let j=0;j<4;j++)box(-1.3,1.22,-4.2,-4,z-1+j*.82,z-.68+j*.82,c.cream)
+}
+for(let x of [-4,0,4])cyl(.73,157,164,x===0?c.red:c.wire,x,-3);
+group('battery',0,0,0,1);
+for(const z of [50,79]){
+ for(const x of [-6,0,6]){
+  cyl(2.87,z,z+25.8,c.cell,x,-4,.5);
+  for(const a of [z+1,z+24])cyl(2.91,a,a+.78,c.steel,x,-4);
+  cyl(1.43,z+25.8,z+26.6,c.chrome,x,-4)
+ }
+ box(-9.2,9.2,-7.2,-1,z-1.6,z+.32,c.tube);
+}
+box(-9.4,9.4,-7.2,-1,104.9,106.4,c.tube);
+cable([[-6,-4,106],[-6,-4,109],[0,-4,112],[0,-4,118]],.61,c.red);
+group('oil',0,0,0,1);
+box(-8.25,8.25,-5.5,-2,123.5,154,c.shadow,.8);
+cyl(4.3,118,123.7,c.steel,0,-3,.55);
+for(let z of [123,153])box(-8.7,8.7,-6.55,-4,z,z+1.4,c.steel2);
+for(const side of [-1,1])box(7.5*side-.4,7.5*side+.4,-6.2,-5.4,124,153,c.chrome);
+group('liquid',0,0,0,1);box(-7.12,7.12,-6,-5.3,124.45,152.6,c.oil);
+group('bladder',-9,0,-11);
+cyl(10.42,2.7,30.4,c.plastic,0,0,.51);taper(9.38,10.43,0,3.2,c.cream);cyl(10.65,3,4.28,c.white,0,0,.18);
+for(const z of [7.6,12.2,16.9,21.6,26])for(const s of [-1,1])rod([0,s*10,z],[0,s*10.48,z],.41,c.dark);
+cyl(10.65,13.7,14.55,c.black);
+rod([-6,-8,26],[-6.3,-10.65,26],1.2,c.red);
+cable([[-6.3,-10.65,26],[-1,-11,24.5],[6,-8.7,23],[9.6,-5.2,20],[10.45,-4,10],[7.9,-7.15,5],[1,-10.6,3.7],[-7,-8.4,4.53],[-10.6,-3.2,10],[-10.8,-1,25],[-10,-.3,30]],.62);
+// Upper instrument cluster
+group('antenna',-5,0,1);
+cyl(2.3,224,227.5,c.dark,-6.5,3.8,.22);
+cyl(1.42,227,268.6,c.black,-6.5,3.8);
+taper(1.55,3.05,267,269.1,c.dark,-6.5,3.8);
+cyl(3.05,268.96,298.66,c.aerial,-6.5,3.8,.32);
+taper(3.04,2.3,298.65,299.87,c.aerial,-6.5,3.8);
+cyl(2.3,299.82,300,c.aerial,-6.5,3.8);
+cyl(3.09,269.2,269.57,c.edge,-6.5,3.8);
+group('ctd',-38,0,5);
+cyl(4.5,223.9,257.8,c.dark,-1.1,-1,.29);cyl(4.34,257.38,259,c.black,-1.1,-1,.23);
+for(let i=0;i<5;i++){
+ const a=i*TAU/5;
+ for(let z of [229.6,237.4,245.2,253]){
+  tag(-1.1,-1,4.54,z-2.6,5.2,a,.55,c.hole);
+  for(let j of [-1,1])tag(-1.1,-1,4.54,z+j*2.85-.37,.74,a,.39,c.hole);
+  tag(-1.1,-1,4.58,z-2.2,4.4,a+.26,.035,c.steel2);
+ }
+}
+cyl(4.69,225.4,226.25,c.black,-1.1,-1);
+cable([[-2,-3,225],[-5.7,-6,228],[-6.6,-5.4,234],[-6.4,-4.8,243],[-6.1,-4.4,254],[-5.9,-4.3,256.2]],1.08,c.clear);
+cyl(1.47,233.1,237,c.dark,-6.52,-5.13);cyl(1.33,254,256.5,c.cream,-6.06,-4.5);
+rod([-7.8,-4.4,256.6],[-1,-4.4,256.6],.55,c.red);rod([-6.7,-4.4,256.6],[-4.7,-4.4,256.6],.87,c.cream);
+cyl(1.6,224.05,230.3,c.red,2.5,-7,.14);cable([[2.5,-7,230],[2.5,-7,232.3],[5,-4,237],[3.3,-1,239]],.76);
+group('oxygen',13,0,8);
+cyl(1.17,224,253,c.dark,5.3,5.3);cyl(1.85,246.6,254,c.black,5.3,5.3);
+cyl(2.72,252.4,261.3,c.blue2,5.3,5.3,.22);taper(2.7,1.95,261,263,c.dark,5.3,5.3);
+tag(5.3,5.3,2.76,253.55,6,-.2,3.3,c.blue2);tag(5.3,5.3,2.79,254.2,.27,-.28,1.72,c.gray);
+rod([5.3,5.3,262.55],[5.3,5.05,263.3],1.46,c.glass);
+// ECO Triplet. The dark optical face sits at +Y, opposite the red connector.
+const ecoPorts=[[-.54,.16,.135,c.pearl],[-.015,.01,.139,c.amber],[.425,.49,.147,c.cyan],[.06,-.41,.148,c.hole],[-.42,-.19,.114,c.lens],[.45,.087,.104,c.lens]];
+group('ops',-29,0,-3);
+function ecoAxis(y0,y1,r,m,bv=0){rod([-23,y0,218.8],[-23,y1,218.8],r,m,r,36,bv)}
+ecoAxis(-7.3,7.9,5.36,c.edge,.25);
+ecoAxis(-7.51,-6.85,5.31,c.dark,.09);ecoAxis(-6.8,-2.2,5.4,c.tube);
+ecoAxis(-3.2,.23,6.1,c.blue,.17);
+ecoAxis(.14,6.43,5.38,c.dark);
+ecoAxis(6.34,8.15,5.46,c.black,.13);ecoAxis(8.15,8.27,5.05,c.lens);
+for(const [x,z,r,m] of ecoPorts){
+ let xx=-23-x*5,zz=218.8+z*5;
+ rod([xx,8.24,zz],[xx,8.38,zz],r*5.9,c.black);
+ rod([xx,8.38,zz],[xx,8.44,zz],r*5,m,r*5,16);
+}
+rod([-24,-7.45,218.6],[-24,-10.74,218.6],1.73,c.red);
+rod([-22,-7.4,221.97],[-22,-8.47,221.97],1.07,c.chrome);
+arm([-10,-1.4,221.8],[-23,-1.4,218.8],2.65,3.5,c.blue);
+screw(-14,-3.19,221,.61);
+group('ed',16,0,14);
+groupRadio(24,.2,true);
+group('lu',17,0,12);
+groupRadio(24,.6,false);
+function groupRadio(x,y,top){
+ const z=top?209:14;
+ cyl(3.65,z,z+(top?34:33.5),c.steel,x,y,.26);
+ if(top){
+  taper(3.65,2.6,242.6,247,c.steel,x,y);cyl(2.62,246.8,248.3,c.black,x,y,.19);cyl(1.97,248.25,248.43,c.white,x,y);
+  cyl(1.72,206,209.6,c.red,x,y);marking(x,y,3.66,211.4,6.2,.17,2.45)
+ }else{
+  cyl(3.85,6.8,14.4,c.dark,x,y,.22);taper(3,3.85,5.8,7.1,c.black,x,y);taper(3.65,2.4,46.8,50.4,c.steel,x,y);
+  cyl(1.65,50.4,55.85,c.red,x,y);cyl(3.73,18,18.3,c.steel2,x,y);
+  cable([[24,y,55],[24,y,57.4],[25,-3,54],[26.5,-5,40],[24,-5.6,33],[16,-6,34],[11,-4,39]],.69);
+ }
+ const lo=top?222:42,hi=top?234.5:30;
+ arm([10.4,y,lo],[24,y,lo],3.02,4.55,c.blue);
+ arm([13,y,lo],[20,y,hi],2.88,4.32,c.blue);
+ arm([19,y,hi],[24,y,hi],3,4.55,c.blue);
+ for(const a of [lo,hi]){
+  cyl(4.84,a-1.6,a+1.6,c.blue,x,y,.17);
+  box(x+2.2,x+5.25,y-3.13,y+1.85,a-1.51,a+1.51,c.blue,.43);
+  screw(x+3.89,y-3.1,a,.77);
+ }
+ screw(13.6,y-2.33,lo,.67)
+}
+// Three sections of flotation foam and independent external UVP6 rail
+group('foam',40,0,-2);
+box(-22.8,18.8,-17.84,16.84,160.2,208.83,c.shadow,1.54);
+for(const [z,t] of [[160,176.1],[176.34,192.49],[192.77,209]])box(-23,19,-18,17,z,t,c.foam,1.5);
+box(-23.3,19.3,-17,16,157,160.18,c.black,1.05);
+for(const x of [-21,17])for(const z of [162,207])screw(x,-18,z,.54);
+cyl(1.34,209,210.47,c.green,-10,0);
+group('uvp',-22,0,-6);
+const headA=[-26.5,-1.5,201],headB=[-39,-1.5,168.5],barrelA=[-16.7,-1.5,145.5],barrelB=[-22.2,-1.5,130.3];
+function section(a,b,t,u,r,m,bv=0){rod(lerp3(a,b,t),lerp3(a,b,u),r,m,r,28,bv)}
+for(const set of [[0,1,4.5,c.steel],[.02,.43,6.3,c.cream],[.216,.267,6.42,c.black],[.94,1.02,4.63,c.chrome],[.66,.704,5,c.gold],[.78,.824,5,c.gold],[-.09,.035,1.95,c.plug]])section(headA,headB,...set,.15);
+arm([-30,-1.5,183],[-33,-1.5,174.8],6.6,4,c.white);
+arm([-33,-1.5,174.8],[-17.5,-1.5,145],3.84,4.04,c.white);
+for(let t of [.68,.8]){
+ const k=lerp3(headA,headB,t);
+ arm(k,[-30.6,-1.5,k[2]],2.56,4.25,c.chrome);screw(-30.8,-3.7,k[2],.83)
+}
+arm([-10.4,-1.5,158.5],[-25.8,-1.5,156.3],3.72,7,c.black);
+arm([-12,-1.5,157.5],[-24,-1.5,151.8],3.4,6,c.black);
+arm([-25.8,-1.5,156.3],[-23.4,-1.5,151.8],3.82,7,c.dark);
+screw(-25.2,-5.1,156);screw(-23.5,-5.1,152);
+for(const set of [[0,1,5.5,c.glass],[.02,.18,5.82,c.chrome],[.22,.28,5.78,c.steel],[.8,.88,5.72,c.steel],[.91,1.02,5.8,c.chrome],[-.1,.06,4.6,c.plastic],[-.27,-.08,1.8,c.plug]])section(barrelA,barrelB,...set,.14);
+group('wiring',0,0,0,-1);
+cable([[-24,-10,218.6],[-22,-13,218],[-15,-14,219],[-8,-12,220],[-5,-10.5,221]],.75);
+cable([[24,0,206.3],[23,-2,203],[21,-8,207],[16,-10,216],[8,-10.4,219],[0,-11,219.6]],.67);
+cable([[-25.45,-1.5,203.3],[-24.64,-2.8,208.5],[-23,-10,212.4],[-22.5,-18.5,209],[-20.2,-19.6,202],[-12.6,-19.9,172],[-8.3,-19.2,158],[-9,-10,153],[-8,-8,145]],.72);
+cable([[-15.17,-1.62,148.8],[-15,-2.8,152],[-17,-3,155],[-15,-3,158]],.68);
+cable([[16,-10,216],[18.7,-12.5,209],[19.9,-11.2,203],[20.6,-10,173],[20,-10,156],[12,-5.7,147],[11.52,-3.72,137],[11.8,-3.6,60],[11.5,-3.45,39]],.65);
+for(let z of [49,79,111,125,137])cyl(.86,z,z+.95,c.black,11.7,-3.6);
+for(let z of [163,168,196])cyl(.88,z,z+.8,c.edge,20.44,-10.2);
+
+// Z-buffered, supersampled orthographic projection with lighting in view space.
+// The same projection is used for picking and for all leader positions.
+const canvas=q('#device'),ctx=canvas.getContext('2d',{alpha:true});
+const sample=document.createElement('canvas'),sctx=sample.getContext('2d',{alpha:true});
+const homeYaw=162,homePitch=7,homeRoll=-15;
+let yaw=homeYaw,pitch=homePitch,roll=homeRoll,exploded=false,split=0,cx=0,cy=0,world=1,boardW=0,boardH=0,focusPart='',level=.08;
+let cs=1,sn=0,cp=1,sp=0,fd,depthMap,pickMap,image,w=0,h=0,scale=0,fast=false;
+const V=new Float32Array(mesh.length*6);
+const indices=new Uint32Array(tris);
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+const smooth=t=>t*t*t*(10+t*(6*t-15));
+const between=(lo,hi,x)=>smooth(clamp((x-lo)/(hi-lo),0,1));
+const stages={antenna:[.18,.82],oxygen:[.19,.84],ctd:[.21,.86],ops:[.26,.9],ed:[.23,.9],lu:[.31,.97],uvp:[.28,.94],foam:[.32,.99],bladder:[.35,1]};
+const allGroups=Object.values(groups).flat();
+let cut=0,wireAlpha=1;
+function setAngle(){
+ const az=yaw*RAD,el=pitch*RAD;
+ cs=Math.cos(az);sn=Math.sin(az);cp=Math.cos(el);sp=Math.sin(el);
+ wireAlpha=1-between(.09,.31,split);
+ const reveal=between(.47,.98,split);
+ cut=reveal===0?0:reveal===1?h:Math.round(h/2+scale*(-78+205*reveal));
+ for(const g of allGroups){
+  const pair=stages[g.id];
+  g.factor=pair?between(pair[0],pair[1],split):0;
+  g.hidden=g.id==='wiring'?wireAlpha<=0:g.mode===1?cut===0:g.mode===-1&&cut===h;
+ }
+}
+// Limit reflected light to the exposed dark fittings above the flotation block.
+// The two narrow stems need more fill at screen size. Keep ports and lenses dark.
+const headFill=Float32Array.from(mesh,({p,mat,part})=>{
+ if(part.mode===1||!(mat===c.dark||mat===c.black||mat===c.wire))return 0;
+ const stem=part.id==='antenna'||part.id==='oxygen';
+ const strength=stem?52:part.id==='ctd'?32:mat===c.wire?34:24;
+ return strength*between(200,214,p[2]);
+});
+function projectMesh(){
+ const k=scale,mid=h/2-4.6*between(.22,1,split)*k,pivot=w/2;
+ for(let i=0,o=0;i<mesh.length;i++,o+=6){
+  const v=mesh[i],g=v.part;
+  if(g.hidden){V[o]=-9999;continue}
+  const a=v.p,N=v.n,m=v.mat;
+  let x=a[0]+g.x*g.factor,y=a[1]+g.y*g.factor,z=a[2]+g.z*g.factor;
+  if(g.id==='liquid')z=124.45+(z-124.45)*level;
+  z-=150;
+  const away=x*sn+y*cs;
+  V[o]=pivot+(x*cs-y*sn)*k;V[o+1]=mid-(z*cp+away*sp)*k;V[o+2]=z*sp-away*cp;
+  const d=N[0]*sn+N[1]*cs,right=N[0]*cs-N[1]*sn,up=N[2]*cp+d*sp,front=N[2]*sp-d*cp;
+  const key=-.58*right+.52*up+.626*front;
+  const edge=Math.max(0,.84*right+.21*up-.5*front);
+  const shine=Math.max(0,-.335*right+.125*up+.934*front);
+  const gloss=shine*shine,gg=gloss*gloss*gloss*gloss;
+  const side=Math.max(0,.87*right+.49*front),sd=side*side,side4=sd*sd;
+  const hard=Math.max(0,-.52*right+.853*front),h2=hard*hard,h4=h2*h2,h8=h4*h4;
+  let l=.59+.53*Math.max(0,key)+.18*edge+.065*up+.038*front;
+  if(m===c.foam||m===c.white)l=.668+.273*Math.max(0,.86*front+.32*right+.48*up)+.042*up+.05*Math.max(front,0);
+  if(m===c.plastic||m===c.cream)l=.67+.34*Math.max(0,key)+.13*edge+.067*up+.044*front;
+  if(g.id==='hull'&&m===c.hull){
+   const z0=a[2];l*=1-.28*Math.max(0,1-Math.abs(z0-157)/7)-.19*Math.max(0,1-Math.abs(z0-218)/5)-.14*Math.max(0,1-Math.abs(z0-38)/6);
+  }
+  const darkMat=m===c.dark||m===c.black||m===c.wire||m===c.blue2;
+  const edgeLight=darkMat?Math.max(0,Math.abs(right)*.87+up*.22-.6*front):0;
+  const spec=64*edgeLight*edgeLight+m[3]*((gg*gg*gg)*162+side4*side4*73+Math.max(0,up)*19+edge*32)
+    + m[4]*(h8*h8*91+side4*side4*16-27*front*front*front);
+  // Broad side reflections follow each surface normal as the float turns.
+  const fill=headFill[i]*(.38+.48*Math.max(0,key)+1.08*side4+.99*h4);
+  const hover=focusPart===g.id||(focusPart==='oil'&&g.id==='liquid');
+  V[o+3]=m[0]*l+spec+.96*fill+(hover?6:0);
+  V[o+4]=m[1]*l+spec+fill+(hover?26:0);
+  V[o+5]=m[2]*l+spec+1.03*fill+Math.max(0,right)*4+(hover?28:0)
+ }
+}
+
+// CNR–ISMAR mark, traced in the coordinate system of the supplied 1280 × 464 artwork.
+// Its local XY plane is the cable-free +Y face of the central flotation block.
+const cnrSign=new Path2D('M290 62H228C134 62 58 138 58 232S134 402 228 402H370V370H228C152 370 90 308 90 232S152 94 228 94H290ZM144 311C123 290 111 263 111 232C111 168 163 116 228 116H309C373 116 426 168 426 232V404H394V232C394 185 356 148 309 148H228C181 148 143.5 185.5 143.5 232Z M165 329V232C165 198 193 170 228 170H291V202H228C211 202 198 215 198 232V342C186 340 175 335 165 329Z');
+const ismarSign=new Path2D('M452.7 253A175 175 0 0 1 738.5 97C690 120 658 167 653 226Q665 223 680 229C683 181 714 138 758 120Q768 131 776 144C736 154 710 192 708 232Q724 222 735 225C740 198 760 175 786 168Q792 180 796 195C777 200 765 215 762.5 235C778 242 787 224 800 225Q801 239 799 253Q780 270 756 254Q742 246 728 254Q705 269 683 254Q669 246 655 254Q632 269 610 254Q596 246 582 254Q559 269 537 254Q523 246 509 254Q485 270 452.7 253Z M479 236A148 148 0 0 1 688 99Q675 108 664 119C587 94 509 151 506 226C495 226 489 238 479 236Z M534 228C540 171 588 133 646 142Q638 155 631 169C591 165 562 199 561 235Q548 237 534 228Z M589 225Q598 196 625 195L625 237C612 237 603 224 589 225Z');
+const seaSign=new Path2D('M457 278Q479 294 505 279Q519 272 534 280Q557 295 578 280Q592 272 607 280Q630 295 651 280Q665 272 680 280Q703 295 724 280Q738 272 753 280Q772 294 794 279Q789 296 781 312Q758 315 746 305Q734 298 722 306Q700 321 678 306Q666 298 654 306Q632 321 609 306Q597 298 585 306Q563 321 541 306Q529 298 517 306Q495 316 471 312Q461 293 457 278Z M488 338Q509 320 538 334Q554 344 571 333Q591 321 611 334Q626 345 643 334Q663 320 685 334Q700 344 715 334Q740 320 764 338L746 358Q735 348 720 358Q699 372 678 358Q665 348 651 358Q628 372 607 358Q593 348 579 358Q556 372 535 358Q519 348 505 358Z M554 392C570 392 578 370 609 386Q625 397 641 386C672 370 681 391 698 392Q626 423 554 392Z');
+function drawInstitute(g){
+ const ink='#022f56',blue='#3e5e9d';
+ g.fillStyle=ink;g.fill(cnrSign);g.fill(seaSign);
+ const paint=g.createLinearGradient(0,55,0,253);
+ paint.addColorStop(0,'#4261a6');paint.addColorStop(1,ink);
+ g.fillStyle=paint;g.fill(ismarSign,'evenodd');
+ function lettering(str,baseline,width,size,color){
+  g.save();g.fillStyle=color;
+  g.font='500 '+size+'px Arial, Helvetica, sans-serif';
+  g.translate(size>80?893:898,baseline);
+  g.scale(width/g.measureText(str).width,1);
+  g.fillText(str,0,0);
+  g.lineWidth=size*(size>80?.02:.013);g.strokeStyle=color;g.strokeText(str,0,0);
+  g.restore()
+ }
+ lettering('CNR',135,225,106,ink);
+ lettering('ISMAR',231,336,106,blue);
+ lettering('ISTITUTO',282,190,42,blue);
+ lettering('DI SCIENZE',323,235,42,blue);
+ lettering('MARINE',363,171,42,blue);
+}
+const foamGroup=groups.foam[0];
+function printMark(){
+ if(-cs*cp<.012)return;
+ const foam=foamGroup;
+ const localX=13.575+foam.x*foam.factor,localY=17,localZ=189.33+foam.z*foam.factor-150;
+ const dx=w*.5+(localX*cs-localY*sn)*scale;
+ const dy=h*.5-(localZ*cp+(localX*sn+localY*cs)*sp+4.6*between(.22,1,split))*scale;
+ const k=scale*31.15/1173,skew=k*sn*sp;
+ const row0=Math.max(0,Math.floor(dy+Math.min(0,1173*skew))-2);
+ const row1=Math.min(h,Math.ceil(dy+Math.max(0,1173*skew)+354*k*cp)+2);
+ const col0=Math.max(0,Math.floor(dx)-1),col1=Math.min(w,Math.ceil(dx-1173*k*cs)+1);
+ // Clip to foam pixels which actually won the depth test, including cable occlusion.
+ sctx.save();sctx.beginPath();
+ for(let j=row0;j<row1;j++){
+  const off=j*w;
+  let start=-1;
+  for(let i=col0;i<=col1;i++){
+   if(i<col1&&pickMap[off+i]===foam.tag){if(start<0)start=i}
+   else if(start>=0){sctx.rect(start,j,i-start,1);start=-1}
+  }
+ }
+ sctx.clip();
+ sctx.setTransform(-k*cs,skew,0,k*cp,dx,dy);
+ sctx.translate(-58,-55);
+ drawInstitute(sctx);
+ sctx.restore()
+}
+function raster(){
+ depthMap.fill(-5000);pickMap.fill(0);fd.fill(0);
+ for(let t=0;t<indices.length;t+=3){
+  const ia=indices[t],a=ia*6,b=indices[t+1]*6,c=indices[t+2]*6;
+  const x=V[a];if(x===-9999)continue;
+  const y=V[a+1],x1=V[b],x2=V[c],y1=V[b+1],y2=V[c+1];
+  const ax=x1-x,bx=x2-x,ay=y1-y,by=y2-y,det=ax*by-bx*ay;
+  if(Math.abs(det)<.00025)continue;
+  const obj=mesh[ia].part,wire=obj.id==='wiring';
+  const low=obj.mode===-1&&!wire?cut:0,high=obj.mode===1?cut:h;
+  const x0=Math.max(0,Math.ceil(Math.min(x,x1,x2))),end=Math.min(w-1,Math.floor(Math.max(x,x1,x2))),
+  y0=Math.max(low,Math.ceil(Math.min(y,y1,y2))),last=Math.min(high-1,Math.floor(Math.max(y,y1,y2)));
+  if(x0>end||y0>last)continue;
+  const inv=1/det,ux=by*inv,uy=-bx*inv,vx=-ay*inv,vy=ax*inv;
+  const z=V[a+2],dz=V[b+2]-z,ez=V[c+2]-z,tag=obj.tag;
+  const r=V[a+3],g=V[a+4],blue=V[a+5],dr=V[b+3]-r,dg=V[b+4]-g,db=V[b+5]-blue,er=V[c+3]-r,eg=V[c+4]-g,eb=V[c+5]-blue;
+  for(let yy=y0;yy<=last;yy++){
+   let u=(x0-x)*ux+(yy-y)*uy,v=(x0-x)*vx+(yy-y)*vy;
+   let id=yy*w+x0;
+   for(let xx=x0;xx<=end;xx++,u+=ux,v+=vx,id++){
+    if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+    const zp=z+u*dz+v*ez;if(zp<depthMap[id])continue;
+    depthMap[id]=zp;pickMap[id]=tag;
+    const j=id*4;
+    if(wire&&wireAlpha<1){
+     const under=(1-wireAlpha)*fd[j+3]/255,oa=wireAlpha+under;
+     fd[j]=(wireAlpha*(r+u*dr+v*er)+under*fd[j])/oa;
+     fd[j+1]=(wireAlpha*(g+u*dg+v*eg)+under*fd[j+1])/oa;
+     fd[j+2]=(wireAlpha*(blue+u*db+v*eb)+under*fd[j+2])/oa;
+     fd[j+3]=oa*255;
+    }else{
+     fd[j]=r+u*dr+v*er;fd[j+1]=g+u*dg+v*eg;fd[j+2]=blue+u*db+v*eb;fd[j+3]=255
+    }
+   }
+  }
+ }
+ sctx.putImageData(image,0,0);printMark();
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=fast?'low':'high';
+ ctx.drawImage(sample,0,0,canvas.width,canvas.height);
+}
+let drawnLevel=-1,fastRatio=1.31;
+function render(){
+ // Maintain one projection scale and a constant frame through every step.
+ const sc=fast?clamp(world*fastRatio,1.55,3.2):clamp(world*2.7,4.35,9);
+ const width=Math.ceil(151*sc),height=Math.ceil(324*sc);
+ if(w!==width||h!==height){
+  sample.width=w=width;sample.height=h=height;
+  image=sctx.createImageData(w,h);fd=image.data;depthMap=new Float32Array(w*h);pickMap=new Uint8Array(w*h);
+ }
+ scale=sc;
+ const displayDpr=clamp(window.devicePixelRatio||1,fast?1:2,3);
+ const tw=Math.round(w*world/sc*displayDpr),th=Math.round(h*world/sc*displayDpr);
+ if(canvas.width!==tw||canvas.height!==th){
+  canvas.width=tw;canvas.height=th
+ }
+ canvas.style.width=w*world/sc+'px';canvas.style.height=h*world/sc+'px';
+ canvas.style.left=(cx-w*world/sc/2)+'px';canvas.style.top=(cy-h*world/sc/2)+'px';
+ canvas.style.transform='rotate('+roll+'deg)';
+ setAngle();projectMesh();raster();drawnLevel=level
+}
+function layout(){
+ boardH=board.clientHeight;boardW=board.clientWidth;
+ cx=boardW/2;cy=boardH/2;
+ world=Math.min(boardH/316,boardW/(boardW<340?221:187));
+ if(chosen)caption();
+ if(boardH&&boardW)updateModel()
+}
+
+const callout=q('#callout'),pin=q('#pin'),lead=q('#lead');
+const menu=q('#partsMenu'),listButton=q('#partsButton');
+const anchors={antenna:[-6.5,3.8,280],ctd:[-1.1,-1,244],oxygen:[5.3,5.3,259.6],ops:[-23,0,218.8],ed:[24,.2,228],
+ uvp:[-36,-1.5,175.5],foam:[-11,17,199.2],oil:[0,0,138],battery:[0,0,87],lu:[24,.6,23],bladder:[-3,0,11],hull:[6,-8,118]};
+let chosen=null,point=null,selected=0,orbit=null,raf=0,anim=0,busy=false,targetMode=false,hover='';
+function updateModel(){render();if(chosen)placeCallout()}
+function schedule(){if(!raf&&!busy)raf=requestAnimationFrame(()=>{raf=0;updateModel()})}
+function focusOn(id){
+ const fresh=chosen?chosen.id:id;
+ if(focusPart!==fresh){focusPart=fresh;schedule()}
+}
+function outside(x,y){return x<0||y<0||x>=w||y>=h}
+function hit(x,y){return outside(x,y)?0:pickMap[y*w+x]}
+function fromPixel(x,y){
+ const u=(x-w/2)*world/scale,v=(y-h/2)*world/scale,cr=Math.cos(roll*RAD),sr=Math.sin(roll*RAD);
+ return [cx+cr*u-sr*v,cy+sr*u+cr*v]
+}
+// Test front-facing geometry in the very same depth buffer as the visible model.
+function pickAt(e,radius=0){
+ const box=board.getBoundingClientRect(),dx=e.clientX-box.left-cx,dy=e.clientY-box.top-cy;
+ const cr=Math.cos(roll*RAD),sr=Math.sin(roll*RAD),k=scale/world;
+ let x=Math.round(w/2+(cr*dx+sr*dy)*k),y=Math.round(h/2+(-sr*dx+cr*dy)*k);
+ let tag=hit(x,y),ix=x,iy=y;
+ if(!tag&&radius){
+  let limit=Math.ceil(radius*k),best=limit*limit+1;
+  for(let yy=Math.max(0,y-limit);yy<=Math.min(h-1,y+limit);yy++){
+   for(let xx=Math.max(0,x-limit);xx<=Math.min(w-1,x+limit);xx++){
+    const d=(xx-x)**2+(yy-y)**2;
+    if(d<best&&pickMap[yy*w+xx]){best=d;ix=xx;iy=yy;tag=pickMap[yy*w+xx]}
+   }
+  }
+ }
+ if(!tag)return null;
+ return {p:parts[tag-1],loc:[(ix-w/2)/scale,(iy-h/2)/scale]}
+}
+function visibleAnchor(p){
+ const off=groups[p.id][0],base=anchors[p.id];
+ const x=base[0]+off.x*split,y=base[1]+off.y*split,z=base[2]+off.z*split-150;
+ const px=Math.round(w/2+(x*cs-y*sn)*scale),py=Math.round(h/2-(z*cp+(x*sn+y*cs)*sp+4.6*split)*scale);
+ const tag=parts.indexOf(p)+1;
+ let best=Infinity,at=null;
+ for(let j=0;j<h;j++){
+  const dv=(j-py)**2;
+  if(dv>best)continue;
+  for(let i=0;i<w;i++){
+   if(pickMap[j*w+i]!==tag)continue;
+   const d=(i-px)**2+dv;
+   if(d<best){best=d;at=[(i-w/2)/scale,(j-h/2)/scale]}
+  }
+ }
+ return at
+}
+function hideCallout(){
+ chosen=point=null;board.classList.remove('picked');callout.tabIndex=-1;
+ for(const p of parts)p.btn.setAttribute('aria-pressed','false');
+ focusOn('')
+}
+function caption(){
+ if(!chosen)return;
+ const compact=locale==='it'&&boardW<360;
+ const full=tr(...chosen.title);
+ const title=compact?({antenna:'Antenna',ed:'Irradianza',lu:'Radianza'}[chosen.id]||full):full;
+ put(callout.querySelector('span'),title);term(chosen,callout.querySelector('small'),compact);
+ callout.setAttribute('aria-label',full+' · '+callout.querySelector('small').textContent+tr('，查看详情',', read more',', maggiori informazioni'));
+}
+function choose(p,loc){
+ if(!p||!loc){hideCallout();return}
+ chosen=p;point=p.id==='foam'&&cs<0&&cp>.25?(visibleAnchor(p)||loc):loc;
+ focusOn(p.id);caption();
+ for(const item of parts)item.btn.setAttribute('aria-pressed',String(item===p));
+ placeCallout();callout.tabIndex=0;
+ board.classList.add('picked')
+}
+// Use actual silhouette bounds, including the off-axis instruments, to find empty label space.
+function placeCallout(){
+ const [x,y]=fromPixel(w/2+point[0]*scale,h/2+point[1]*scale);
+ const W=boardW,H=boardH;
+ const insetA=5,insetB=5;
+ callout.style.width='max-content';callout.style.left='0';
+ const lineMin=W<325?12:W<460?15:24,ideal=W<460?46:Math.min(114,W*.154);
+ const left=new Float32Array(H).fill(W),right=new Float32Array(H);
+ const inc=Math.max(1,Math.floor(scale/world*2));
+ const cr=Math.cos(roll*RAD)*world/scale,sr=Math.sin(roll*RAD)*world/scale;
+ for(let j=0;j<h;j+=inc){
+  for(let i=0;i<w;i+=inc){
+   if(!pickMap[j*w+i])continue;
+   const yy=Math.round(cy+(i-w/2)*sr+(j-h/2)*cr);
+   if(yy<0||yy>=H)continue;
+   const xx=cx+(i-w/2)*cr-(j-h/2)*sr;
+   if(xx<left[yy])left[yy]=xx;
+   if(xx>right[yy])right[yy]=xx;
+  }
+ }
+ let best=null,score=Infinity;
+ const available=W*.39;
+ for(const width of [Math.min(available,309),W*.335,W*.30,W*.275,W*.249,W*.236,W*.225,W*.21,W*.20,W*.18,W*.16]){
+  callout.style.maxWidth=Math.floor(width)+'px';
+  const cw=Math.ceil(callout.getBoundingClientRect().width),ch=callout.offsetHeight;
+  if(callout.scrollWidth>cw+1)continue;
+  for(let shift=0;shift<=H;shift+=8){
+   for(const s of [-1,1]){
+    const top=clamp(Math.round(y+s*shift-ch/2),insetA,H-ch-insetB);
+    let lo=W,hi=0;
+    for(let row=Math.max(0,top-5);row<Math.min(H,top+ch+5);row++){lo=Math.min(lo,left[row]);hi=Math.max(hi,right[row])}
+    for(const dir of [-1,1]){
+     const gap=dir<0?x:W-x;
+     const edge=dir<0?lo:W-hi;
+     const maxW=Math.min(gap-lineMin,edge-9);
+     if(maxW<cw)continue;
+     const dy=top+ch/2-y;
+     const dist=Math.max(gap-maxW,Math.min(ideal,gap-cw-1));
+     const cost=Math.abs(dy)*1.2+Math.abs(ideal-dist)*.35+ch*.47+((x-cx)*dir<0?Math.min(122,Math.abs(x-cx)*1.7):0);
+     if(cost<score){score=cost;best={top,dir,tx:x+dir*dist,cw,ch}}
+    }
+   }
+   if(score<shift*.94)break
+  }
+  if(score<51)break
+ }
+ if(!best){
+  callout.style.maxWidth=available+'px';
+  const cw=Math.ceil(callout.getBoundingClientRect().width),ch=callout.offsetHeight;
+  best={top:y<H/2?H-ch-insetB:insetA,dir:x<cx?1:-1,tx:x<cx?W-cw-2:cw+2,cw,ch}
+ }
+ const {top,dir,tx,cw,ch}=best,ty=top+ch/2;
+ callout.style.maxWidth=cw+'px';
+ callout.dataset.edge=dir<0?'left':'right';
+ callout.style.left=(dir<0?tx-cw:tx)+'px';callout.style.top=top+'px';
+ const end=tx-dir*(W<420?5:10);
+ const bend=clamp(Math.abs(ty-y),0,Math.abs(end-x)*.72);
+ attr(lead,{d:'M'+x+' '+y+' L'+(x+dir*bend)+' '+ty+' H'+end});
+ attr(pin,{cx:x,cy:y,r:W<420?3.15:4});
+}
+function setMenu(yes){
+ menu.hidden=!yes;listButton.setAttribute('aria-expanded',String(yes));
+ if(yes)(menu.querySelector('[aria-pressed=true]')||menu.querySelector('button'))?.focus({preventScroll:true})
+}
+listButton.onclick=()=>setMenu(menu.hidden);
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!listButton.contains(e.target))setMenu(false)});
+document.addEventListener('focusin',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!listButton.contains(e.target))setMenu(false)});
+parts.forEach(p=>{
+ const b=p.btn=document.createElement('button');b.dataset.part=p.id;
+ b.setAttribute('aria-pressed','false');menu.append(b);
+ b.onclick=()=>{setMenu(false);listButton.focus({preventScroll:true});locate(p)}
+});
+callout.onclick=()=>{if(chosen)showDetail(parts.indexOf(chosen))};
+function showDetail(index){
+ selected=(index+parts.length)%parts.length;
+ const p=parts[selected];
+ put(q('#detailTitle'),tr(...(p.long||p.title)));
+ term(p,q('#detailTerm'));put(q('#detailText'),tr(...p.body));
+ put(q('#count'),(selected+1)+' / '+parts.length);
+ if(!detail.open)detail.showModal();detail.scrollTop=0
+}
+q('#prev').onclick=()=>showDetail(selected-1);
+q('#next').onclick=()=>showDetail(selected+1);
+q('#more').onclick=()=>{about.showModal();q('.aboutBody').scrollTop=0};
+qa('dialog').forEach(d=>{
+ d.querySelector('.close').onclick=()=>d.close();
+ d.onclick=e=>{const b=d.getBoundingClientRect();if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()};
+});
+
+// In both directions one timeline controls the camera, component positions and cutaway.
+// split is continuous, so reversing a transition also reverses its staggered movement.
+const delta=(a,b)=>((b-a)%360+540)%360-180;
+let motionKind='';
+let sequence=0;
+function applySplit(progress){
+ sequence=progress;
+ // The assembled camera faces +Y. Complete the turn before spreading the cutaway.
+ split=clamp((progress-.38)/.62,0,1);
+ const front=1-between(0,.445,progress);
+ yaw=homeYaw*front;pitch=homePitch*front;roll=homeRoll*front;
+}
+function setModeUI(to){
+ targetMode=to;
+ q('#whole').setAttribute('aria-pressed',String(!to));
+ q('#apart').setAttribute('aria-pressed',String(to));
+ board.dataset.view=to?'apart':'whole';
+ q('.viewbar').dataset.fixed=String(to);
+ boardLabel()
+}
+function boardLabel(){
+ board.setAttribute('aria-label',targetMode?tr('固定正视拆解图，可点选部件','Exploded front view. Select a part.','Vista esplosa frontale fissa. Seleziona un componente.'):tr('拖动或按方向键旋转，点选部件，按 Home 复位','Drag or use arrow keys to rotate. Select a part. Home resets the view.','Trascina o usa i tasti freccia per ruotare il modello. Seleziona un componente o premi Home per ripristinare la vista.'));
+}
+function stopAnim(){
+ cancelAnimationFrame(anim);cancelAnimationFrame(raf);anim=raf=0;fast=busy=false;motionKind='';
+ board.classList.remove('turning');
+}
+function tween(kind,ms,step,done){
+ stopAnim();
+ motionKind=kind;busy=true;board.classList.add('turning');
+ const start=performance.now(),duration=motion.matches?0:ms;
+ function frame(now){
+  const u=duration?clamp((now-start)/duration,0,1):1;
+  fast=u<1;step(u);updateModel();
+  if(u<1)anim=requestAnimationFrame(frame);
+  else{stopAnim();if(done)done()}
+ }
+ if(duration)anim=requestAnimationFrame(frame);else frame(start)
+}
+function turn(a,p,r=homeRoll,done,kind='turn'){
+ const ya=yaw,pa=pitch,ra=roll;
+ const dy=delta(ya,a),dp=p-pa,dr=delta(ra,r),dist=Math.max(Math.abs(dy),Math.abs(dp),Math.abs(dr));
+ const time=dist<.02?0:Math.min(800,270+dist*3.1);
+ tween(kind,time,u=>{
+  const t=smooth(u);
+  yaw=u===1?a:ya+dy*t;pitch=u===1?p:pa+dp*t;roll=u===1?r:ra+dr*t
+ },done)
+}
+function mode(val,done){
+ const to=!!val;
+ if(orbit)finishDrag();
+ hideCallout();setMenu(false);
+ canvas.style.removeProperty('cursor');setModeUI(to);
+ if(to===exploded&&!busy&&sequence===Number(to)){if(done)done();return}
+ stopAnim();
+ function separate(){
+  const initial=sequence,end=Number(to),distance=Math.abs(initial-end);
+  tween('split',distance?Math.max(150,distance*(to?1730:1550)):0,t=>applySplit(initial+(end-initial)*t),()=>{
+   exploded=to;applySplit(end);boardLabel();if(done)done()
+  })
+ }
+ if(to&&sequence===0){
+  // Return to the exact home orientation first. Separation starts from rest.
+  if(Math.abs(delta(yaw,homeYaw))<.001&&Math.abs(pitch-homePitch)<.001)separate();
+  else turn(homeYaw,homePitch,homeRoll,separate,'return')
+ }else if(!to&&sequence===0){
+  exploded=false;turn(homeYaw,homePitch,homeRoll,done)
+ }else separate()
+}
+function reset(){
+ if(targetMode)return;
+ hideCallout();setMenu(false);
+ if(sequence>0){mode(false);return}
+ turn(homeYaw,homePitch)
+}
+q('#whole').onclick=()=>{if(targetMode)mode(false)};
+q('#apart').onclick=()=>{if(!targetMode)mode(true)};
+q('#resetView').onclick=reset;
+function locate(p){
+ hideCallout();
+ const show=()=>{
+  const pos=visibleAnchor(p);
+  if(pos)choose(p,pos);
+  else if(!exploded)turn(homeYaw,homePitch,homeRoll,()=>choose(p,visibleAnchor(p)));
+ };
+ if(p.id==='oil'||p.id==='battery'){
+  if(!exploded||busy){mode(true,show);return}
+ }else if(busy){mode(targetMode,show);return}
+ show()
+}
+detail.addEventListener('close',()=>{if(chosen&&parts[selected]!==chosen)locate(parts[selected])});
+
+
+board.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+ if(busy){
+  if(motionKind!=='turn')return;
+  stopAnim();updateModel()
+ }
+ const touch=e.pointerType!=='mouse';
+ orbit={id:e.pointerId,x:e.clientX,y:e.clientY,a:yaw,p:pitch,touch,drag:false,hit:pickAt(e,touch?13:5)};
+ board.setPointerCapture(e.pointerId);
+ if(!touch)e.preventDefault()
+};
+function moveGrip(e){
+ const dx=e.clientX-orbit.x,dy=e.clientY-orbit.y;
+ if(!orbit.drag&&Math.hypot(dx,dy)>(orbit.touch?7:4)){
+  orbit.drag=true;
+  if(!exploded){hideCallout();board.classList.add('holding')}
+ }
+ if(exploded||!orbit.drag)return;
+ fast=true;
+ yaw=orbit.a+dx*clamp(360/boardW,.64,1.08);
+ pitch=clamp(orbit.p+dy*clamp(215/boardH,.35,.57),-89,89);
+ schedule()
+}
+board.onpointermove=e=>{
+ if(busy)return;
+ if(orbit){
+  if(e.pointerId===orbit.id)moveGrip(e);
+  return
+ }
+ if(e.pointerType==='mouse'&&e.target===canvas){
+  const id=pickAt(e,3)?.p.id||'';
+  canvas.style.cursor=id?'pointer':exploded?'default':'grab';focusOn(id)
+ }else focusOn('')
+};
+function finishDrag(e){
+ if(!orbit||(e&&orbit.id!==e.pointerId))return;
+ const ok=e?.type==='pointerup';
+ if(ok)moveGrip(e);
+ const {id,drag,hit}=orbit;orbit=null;fast=false;board.classList.remove('holding');
+ if(board.hasPointerCapture(id))board.releasePointerCapture(id);
+ if(!drag&&ok){
+  if(hit)choose(hit.p,hit.loc);
+  else hideCallout()
+ }else if(!exploded)schedule()
+}
+board.onpointercancel=board.onlostpointercapture=board.onpointerup=finishDrag;
+board.onpointerleave=()=>{if(!orbit)focusOn('')};
+window.addEventListener('blur',()=>finishDrag());
+board.onkeydown=e=>{
+ if(e.target!==board)return;
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(chosen)callout.click();else setMenu(true);return}
+ if(targetMode||sequence>0||orbit)return;
+ let used=true;
+ if(e.key==='Home')reset();
+ else if(e.key.startsWith('Arrow')){
+  hideCallout();
+  const dx=e.key==='ArrowLeft'?-15:e.key==='ArrowRight'?15:0;
+  const dy=e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:0;
+  turn(yaw+dx,clamp(pitch+dy,-89,89))
+ }else used=false;
+ if(used){e.preventDefault();e.stopPropagation()}
+};
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||detail.open||about.open)return;
+ if(!menu.hidden){setMenu(false);listButton.focus({preventScroll:true})}
+ else{if(document.activeElement===callout)board.focus({preventScroll:true});hideCallout()}
+});
+new ResizeObserver(layout).observe(board);
+const ocean=q('#ocean');
+function oceanAspect(){
+ const r=ocean.getBoundingClientRect();
+ const ry=Math.min(1.55,Math.max(.65,490*r.width/(600*r.height)));
+ q('#locator').style.setProperty('--ratio',ry);
+ for(const t of qa('.depthLabel text')){
+  const y=Number(t.getAttribute('y'));
+  t.setAttribute('transform','translate(0 '+y+') scale(1 '+ry+') translate(0 '+(-y)+')');
+  t.setAttribute('style','font-size:'+Math.min(22,Math.max(15.7,7600/r.width))+'px')
+ }
+ q('#satellite').setAttribute('transform','translate(508 39) scale(1 '+Math.min(1.24,ry)+') rotate(25)');
+ q('#boat').setAttribute('transform','translate(0 107) scale(1 '+Math.min(1.23,ry)+') translate(0 -107)');
+ if(phase>=0)paint();
+}
+new ResizeObserver(oceanAspect).observe(ocean);
+const marks=[];
+for(let i=1;i<=16;i++){const t=i/17;const p=svg('use',{href:'#sampleBead',x:430+t*77,y:425-t*318});q('#sampleMarks').append(p);marks.push(p)}
+const seek=q('#seek'),play=q('#play');
+let phase=-1,position=0,running=!motion.matches,prev=0;
+// Each phase is compressed separately for the demonstration. Durations are in ms.
+const dur=[4500,6500,3850,8250,4700];
+phases.forEach((s,i)=>{
+ s.stop=document.createElement('button');s.stop.className='stop';
+ s.stop.style.left=i*25+'%';s.stop.onclick=()=>jump(i);
+ q('.track').append(s.stop);
+});
+function player(on){
+ running=on;prev=performance.now();
+ document.body.classList.toggle('paused',!on);
+ q('#play use').setAttribute('href',on?'#i-pause':'#i-play');
+ buttonLabel(play,on?tr('暂停','Pause','Pausa'):tr('播放','Play','Riproduci'));
+}
+function mechanism(step,frac){
+ level=[.08+.5*frac,.58,.58+.36*frac,.94-.86*Math.min(1,frac*1.35),.08][step];
+ if(exploded&&!busy&&Math.abs(level-drawnLevel)>.014)schedule()
+}
+function paint(){
+ const step=Math.min(4,Math.floor(position));
+ const frac=position-step,s=phases[step];
+ const x=s.from[0]+frac*(s.to[0]-s.from[0]),y=s.from[1]+frac*(s.to[1]-s.from[1]);
+ const depth=Math.round(1000*(y-107)/159);
+ mechanism(step,frac,depth);
+ if(phase!==step){
+  phase=step;
+  put(q('#stage'),tr(...s.name));put(q('#explain'),tr(...s.desc));
+
+  q('#transmit').classList.toggle('on',step===4);
+  q('#sampleMarks').classList.toggle('on',step>=3);
+  phases.forEach((ph,i)=>{
+   ph.stop.classList.toggle('past',i<step);
+   ph.stop.setAttribute('aria-current',String(i===step));
+   q('#nodes').children[i].setAttribute('fill',i<=step?'#ffca59':'#0879ca');
+  });
+ }
+ let path='M185 107';for(let i=0;i<step;i++)path+='L'+phases[i].to.join(' ');
+ path+='L'+x+' '+y;
+ q('#travelled').setAttribute('d',path);
+ const ry=q('#locator').style.getPropertyValue('--ratio')||1;
+ q('#locator').setAttribute('transform','translate('+x+' '+y+') scale(1 '+ry+')');
+ q('#mini').setAttribute('transform','rotate('+(step===1?4:step===3?-5:step===4?0:-6)+')');
+ if(step===3||step===4)marks.forEach((m,k)=>m.setAttribute('visibility',step===4||frac>(k+1)/17?'visible':'hidden'));
+ const z=numbers.format(depth);
+ put(q('#depth'),z);q('#progress').style.width=Math.min(100,position*25)+'%';
+ seek.value=Math.round(Math.min(position,4)*250);
+ seek.setAttribute('aria-valuetext',tr(...s.name)+' · '+z+' m');
+}
+function jump(t){position=t;player(false);paint()}
+seek.oninput=()=>jump(Number(seek.value)/250);
+seek.addEventListener('pointerdown',()=>player(false));
+play.onclick=()=>player(!running);
+q('#restart').onclick=()=>{position=0;player(true);paint()};
+function advance(now){
+ const dt=Math.max(0,Math.min(150,now-prev));prev=now;
+ if(running&&!detail.open&&!about.open&&!document.hidden){
+  position+=dt/dur[Math.floor(position)];
+  if(position>=5)position=0;
+  paint();
+ }
+ requestAnimationFrame(advance);
+}
+function fullLabel(){
+ const on=!!document.fullscreenElement;
+ q('#full').setAttribute('aria-pressed',String(on));
+ q('#full use').setAttribute('href',on?'#i-contract':'#i-expand');
+ put(q('#full span'),on?tr('退出全屏','Exit full screen','Esci da schermo intero'):tr('全屏','Full screen','Schermo intero'));
+ buttonLabel(q('#full'),on?tr('退出全屏','Exit full screen','Esci dalla modalità a schermo intero'):tr('全屏展示','Full screen','Visualizza a schermo intero'));
+}
+q('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{q('#full').style.display='none'}};
+if(!document.fullscreenEnabled)q('#full').style.display='none';
+document.addEventListener('fullscreenchange',fullLabel);
+function language(next='en'){
+ locale=next;
+ languageSelect.value=locale;
+ document.documentElement.lang=locale==='zh'?'zh-CN':locale;
+ numbers=new Intl.NumberFormat(document.documentElement.lang,{useGrouping:'always'});
+ qa('[data-number]').forEach(el=>put(el,numbers.format(Number(el.dataset.number))));
+ qa('[data-depth]').forEach(el=>put(el,numbers.format(Number(el.dataset.depth))+' m'));
+ qa('[data-zh]').forEach(el=>put(el,el.dataset[locale]));
+ document.title='BGC-Argo · '+q('#subtitle').textContent;
+ q('meta[name="description"]').content=tr('探索 BGC-Argo 生物地球化学剖面浮标，跟随它从海面下潜至 2,000 米，再上浮采样并传回数据。','Explore a BGC-Argo float as it descends to 2,000 m, samples the water on ascent and transmits its measurements from the surface.','Esplora un profilatore BGC-Argo mentre scende a 2.000 m, effettua misure durante la risalita e trasmette i dati dalla superficie.');
+ buttonLabel(languageSelect,tr('语言','Language','Lingua'));
+ q('#ccLicense').href='https://creativecommons.org/licenses/by-nc/4.0/deed.'+tr('zh-hans','en','it');
+ buttonLabel(q('#more'),tr('说明与参考资料','About and references','Informazioni e riferimenti'));
+ buttonLabel(q('#restart'),tr('从头播放','Restart cycle','Riavvia il ciclo'));
+ q('.segments').setAttribute('aria-label',tr('结构视图','Anatomy view','Vista del profilatore'));
+ qa('.close').forEach(el=>buttonLabel(el,tr('关闭','Close','Chiudi')));
+ seek.setAttribute('aria-label',tr('采样周期进度','Cycle progress','Avanzamento del ciclo di campionamento'));
+ for(const p of parts)put(p.btn,tr(...p.title));
+ caption();buttonLabel(q('#resetView'),tr('复位','Reset view','Ripristina la vista'));
+ menu.setAttribute('aria-label',tr('部件','Parts','Componenti'));
+ ocean.setAttribute('aria-label',tr('浮标下潜到一千米漂流，再下潜到两千米，上浮采样并在海面传回数据。','The float drifts at 1,000 m, dives to 2,000 m, profiles on ascent and transmits at the surface.','Il profilatore va alla deriva a 1.000 m, scende a 2.000 m, acquisisce un profilo durante la risalita e trasmette i dati in superficie.'));
+ phases.forEach(ph=>{put(ph.stop,tr(...ph.short));buttonLabel(ph.stop,tr(...ph.name))});
+ boardLabel();phase=-1;player(running);fullLabel();layout();oceanAspect();paint();
+}
+languageSelect.onchange=()=>language(languageSelect.value);
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(detail.open){if(e.key==='ArrowRight')showDetail(selected+1);if(e.key==='ArrowLeft')showDetail(selected-1);return}
+ if(about.open||e.target.matches('input,button,select,a'))return;
+ if(e.code==='Space'){e.preventDefault();player(!running)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(Math.min(4,Math.max(0,phase+(e.key==='ArrowLeft'?-1:1))))}
+});
+language();requestAnimationFrame(advance);
+</script>
+</body></html>

@@ -23,6 +23,10 @@ main:
   - title: "Paper Push"
     url: /activities/paper-push/
 
+  - title: "Explore our BGC-Argo"
+    url: /activities/bgc-argo/
+    full_navigation: true
+
   # - title: "CV"
   #   url: /cv-json/
     
