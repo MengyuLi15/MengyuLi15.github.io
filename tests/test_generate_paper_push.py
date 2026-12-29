@@ -24,6 +24,10 @@ sys.modules[VALIDATOR_SPEC.name] = VALIDATOR
 VALIDATOR_SPEC.loader.exec_module(VALIDATOR)
 
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import backfill_paper_push as backfill
+
+
 class LanguageFilterTests(unittest.TestCase):
     def test_excludes_non_latin_journal_and_non_english_language(self):
         from datetime import date
@@ -178,6 +182,71 @@ class CrossrefSearchTests(unittest.TestCase):
             self.assertEqual(papers[0].summary_zh, "摘要")
             self.assertEqual(convert.call_count, 2)
             translate.assert_called_once_with("10.1/best", "ocean", "ocean")
+
+
+class RecoveryTests(unittest.TestCase):
+    def paper(self, doi):
+        return MODULE.Paper(
+            title='A "BGC-Argo" profile', authors="A. Researcher", journal="Ocean Science",
+            published="2026-10-10", published_month="2026-10", published_month_zh="2026-10",
+            doi=doi, url="https://doi.org/" + doi, abstract="", group_zh="期刊", group_en="Journal",
+            tags="BGC-Argo", summary_zh="摘要：已收录。", summary_en="Abstract: A profile.",
+            score=9, rank=1,
+        )
+
+    def test_windows_include_every_day_once_and_separate_today(self):
+        from datetime import timedelta
+        start, end = date(2026, 11, 21), date(2026, 12, 29)
+        periods = list(backfill.windows(start, end))
+        self.assertEqual(periods[0], (end, end))
+        dates = [lo + timedelta(days=i) for lo, hi in periods for i in range((hi - lo).days + 1)]
+        self.assertEqual(len(set(dates)), 39)
+        self.assertEqual((len(dates), min(dates), max(dates)), (39, start, end))
+        for lo, hi in periods:
+            for params, _ in backfill.queries(lo, hi):
+                self.assertIn(f"from-created-date:{lo},until-created-date:{hi}", params["filter"])
+
+    def test_uses_deposit_date_and_skips_seen_duplicate_and_out_of_range(self):
+        start, end = date(2026, 11, 21), date(2026, 11, 22)
+        def record(doi, day):
+            return {"DOI": doi, "created": {"date-parts": [[2026, 11, day]]}}
+        records = [record("10.1/seen", 21), record("10.1/A", 21), record("10.1/a", 21),
+                   record("10.1/b", 22), record("10.1/c", 20)]
+        with patch.object(backfill, "queries", return_value=[({}, False)]), patch.object(
+            MODULE, "crossref_items", return_value=records
+        ), patch.object(MODULE, "paper_from_crossref_item",
+                        side_effect=lambda item, *a, **k: self.paper(item["DOI"])):
+            batches = backfill.discover(start, end, {"10.1/seen"})
+        self.assertEqual([p.doi for p in batches[start.isoformat()]], ["10.1/A"])
+        self.assertEqual([p.doi for p in batches[end.isoformat()]], ["10.1/b"])
+        self.assertEqual(len(batches), 2)
+
+    def test_refresh_preserves_old_papers_and_validates_each_new_one(self):
+        today = "2026-12-29"
+        with patch.object(MODULE, "previous_italian_uses", return_value={}):
+            block = MODULE.issue_block(today, [self.paper("10.1/A")])
+            new = [self.paper("10.1/a"), self.paper("10.1/B"), self.paper("10.1/C")]
+            with patch.object(backfill.check, "validate", return_value=[]) as validate:
+                updated, papers = backfill.build_issue(today, block, new, 2, False)
+            self.assertEqual(validate.call_count, 2)
+            self.assertEqual([p.doi for p in papers], ["10.1/A", "10.1/B"])
+            self.assertEqual(MODULE.saved_papers(updated)[0].summary_zh, "摘要：已收录。")
+            self.assertNotIn("retrospective: true", updated)
+            self.assertIn("retrospective: true", MODULE.issue_block(today, papers, retrospective=True))
+            with patch.object(backfill.check, "validate", return_value=["bad DOI"]):
+                with self.assertRaisesRegex(ValueError, "existing paper"):
+                    backfill.build_issue(today, block, new, 50, False)
+
+    def test_archive_dates_remain_in_reverse_order(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp, patch.object(MODULE, "DATA_PATH", Path(tmp) / "data.yml"), \
+                patch.object(MODULE, "write_docx"), patch.object(MODULE, "update_history"), \
+                patch.object(MODULE, "ensure_page"):
+            saved = {'2026-12-29': '- date: "2026-12-29"\n', '2026-11-20': '- date: "2026-11-20"\n'}
+            updates = {'2026-11-25': ('- date: "2026-11-25"\n', [])}
+            backfill.write_issues(saved, updates, '2026-12-29')
+            result = VALIDATOR.issue_blocks(MODULE.DATA_PATH.read_text())
+            self.assertEqual([d for d, _ in result], ["2026-12-29", "2026-11-25", "2026-11-20"])
 
 
 class DuplicateIssueTests(unittest.TestCase):

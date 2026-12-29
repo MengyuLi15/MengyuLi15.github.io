@@ -684,7 +684,7 @@ def retry_delay_seconds(exc: urllib.error.HTTPError, attempt: int) -> float:
     if retry_after and retry_after.isdigit():
         return min(120.0, max(1.0, float(retry_after)))
     if exc.code == 429:
-        return 60.0
+        return min(60.0, 5.0 * 2 ** attempt)
     return min(60.0, 2.0 ** (attempt + 1))
 
 
@@ -695,9 +695,9 @@ def http_json(url: str, retries: int = 5, label: str = "Crossref"):
             with urllib.request.urlopen(request, timeout=15) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            if exc.code == 429 and attempt == 0:
+            if exc.code == 429 and attempt < min(retries - 1, 3):
                 delay = retry_delay_seconds(exc, attempt)
-                print(f"{label} HTTP 429; retrying once in {delay:g}s.", file=sys.stderr)
+                print(f"{label} HTTP 429; retrying in {delay:g}s.", file=sys.stderr)
                 time.sleep(delay)
                 continue
             if exc.code != 429 and exc.code in CROSSREF_RETRY_STATUS_CODES and attempt < retries - 1:
@@ -1227,9 +1227,11 @@ def crossref_items(params: dict[str, str]) -> list[dict]:
         delay = _next_search - time.monotonic()
         if delay > 0:
             time.sleep(delay)
-        _next_search = time.monotonic() + 1.1
-    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
-    data = http_json(url)
+        url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
+        try:
+            data = http_json(url)
+        finally:
+            _next_search = time.monotonic() + 1.1
     message = data.get("message") if isinstance(data, dict) else None
     items = message.get("items") if isinstance(message, dict) else None
     if not isinstance(items, list):
@@ -1492,7 +1494,7 @@ def dante_card_for(issue_date: str) -> dict[str, str]:
     )
 
 
-def issue_block(today: str, papers: list[Paper]) -> str:
+def issue_block(today: str, papers: list[Paper], *, retrospective: bool = False) -> str:
     generated_at = datetime.now(TZ).strftime("%Y-%m-%d %H:%M %Z")
     title_zh = "每日论文推送：BGC-Argo、海色/海洋光学、海洋热浪与碳泵"
     title_en = "Daily Paper Push: BGC-Argo, ocean colour/ocean optics, marine heatwaves and carbon pump"
@@ -1500,6 +1502,14 @@ def issue_block(today: str, papers: list[Paper]) -> str:
     summary_en = f"This issue was generated automatically by GitHub Actions: Nature and Science series first, then the user-defined priority journals, then new papers from the focused team, followed by other relevant journals as topical supplements. After deduplication, {len(papers)} papers remain, below the daily limit of 50."
     trend_zh = "本期重点关注 BGC-Argo、海色遥感/海洋光学、海洋热浪、浮游植物垂向结构和碳泵过程。筛选逻辑不再只限于重点期刊；当高影响力期刊当天新增较少时，会额外检索重点关注团队作者的新论文，并用海洋、海色/光学和碳循环关键词过滤，再从其他相关期刊补充候选论文。"
     trend_en = "This issue focuses on BGC-Argo, ocean-colour remote sensing, ocean optics, marine heatwaves, vertical phytoplankton structure and carbon-pump processes. The selection is no longer limited to priority journals; when few high-impact papers are newly available, the workflow also checks focused-team authors and filters those papers with ocean, ocean-colour/optics, and carbon-cycle keywords before adding other relevant journals as supplements."
+    if retrospective:
+        title_zh = f"论文补录 · {today}"
+        title_en = f"Paper Push archive · {today}"
+        summary_zh = f"按 Crossref 的 DOI 登记日归档，共 {len(papers)} 篇。各篇出版日期以期刊记录为准。补录时间为 {generated_at}。"
+        summary_en = (
+            f"{len(papers)} {'paper' if len(papers) == 1 else 'papers'} registered with Crossref on {today}. "
+            f"Publication dates are listed separately. Added to the archive on {generated_at}."
+        )
     docx_name = f"daily_paper_push_{today}.docx"
     dante = dante_card_for(today)
 
@@ -1522,6 +1532,8 @@ def issue_block(today: str, papers: list[Paper]) -> str:
         f"  italian_explanation_en: {q(dante['explanation_en'])}",
         "  papers:",
     ]
+    if retrospective:
+        lines.insert(1, "  retrospective: true")
     for paper in papers:
         lines.append(f"    - title: {q(paper.title)}")
         for key, value in [
@@ -1612,7 +1624,7 @@ def set_font(run, name: str = "Microsoft YaHei") -> None:
     run._element.rPr.rFonts.set(qn("w:eastAsia"), name)
 
 
-def write_docx(today: str, papers: list[Paper]) -> None:
+def write_docx(today: str, papers: list[Paper], *, retrospective: bool = False) -> None:
     out_dir = ROOT / "files" / "paper-push"
     out_dir.mkdir(parents=True, exist_ok=True)
     doc = Document()
@@ -1646,14 +1658,16 @@ def write_docx(today: str, papers: list[Paper]) -> None:
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(f"检索日期：{today} | GitHub Actions 自动生成")
+    heading = (f"DOI 登记日期：{today} | 补录日期：{datetime.now(TZ).date()}" if retrospective
+               else f"检索日期：{today} | GitHub Actions 自动生成")
+    r = p.add_run(heading)
     set_font(r)
     r.font.size = Pt(9.5)
     r.font.color.rgb = RGBColor(85, 105, 125)
 
-    doc.add_heading("今日总览", level=1)
+    doc.add_heading("本期总览", level=1)
     p = doc.add_paragraph()
-    r = p.add_run(f"历史去重后今日新增 {len(papers)} 篇。排序规则：Nature 系列、Science 系列、其余重点期刊、重点关注团队、其他相关补充论文。")
+    r = p.add_run(f"本期收录 {len(papers)} 篇。排序规则：Nature 系列、Science 系列、其余重点期刊、重点关注团队、其他相关补充论文。")
     set_font(r)
 
     current_group = None
@@ -1719,6 +1733,38 @@ def update_history(today: str, papers: list[Paper]) -> None:
         writer.writerows(rows)
 
 
+def saved_papers(block: str) -> list[Paper]:
+    """Read the generator's quoted fields without changing earlier archive entries."""
+    import validate_paper_push_dois as validator
+
+    if not block or validator.issue_flag(block, "no_update"):
+        return []
+    papers = []
+    for raw in re.split(r"(?m)^    - title: ", block)[1:]:
+        title, _, rest = raw.partition("\n")
+        values = {key: validator.field(rest, key) for key in (
+            "doi", "authors", "published_month", "published_month_zh", "published",
+            "journal", "url", "tags", "group_zh", "group_en", "summary_zh", "summary_en"
+        )}
+        if not values["doi"] or not values["summary_zh"] or not values["summary_en"]:
+            raise ValueError("An existing paper could not be read safely")
+        papers.append(Paper(title=json.loads(title), score=0, rank=0, abstract="", **values))
+    if not papers:
+        raise ValueError("Refusing to overwrite an unrecognized issue")
+    return papers
+
+
+def merge_papers(saved: list[Paper], new: list[Paper], limit: int) -> list[Paper]:
+    merged = {p.doi.strip().lower(): p for p in saved}
+    if len(merged) != len(saved):
+        raise ValueError("Existing issue contains duplicate DOIs")
+    for paper in new:
+        if len(merged) >= limit:
+            break
+        merged.setdefault(paper.doi.strip().lower(), paper)
+    return list(merged.values())
+
+
 def ensure_page(today: str) -> None:
     subprocess.run([sys.executable, str(DATE_PAGE_SCRIPT), today], cwd=ROOT, check=True)
 
@@ -1767,6 +1813,11 @@ def main() -> int:
         for paper in papers[:10]:
             print(f"- {paper.published_month} | {paper.journal} | {paper.title} | {paper.doi}")
         return 0
+    if args.force and issue_exists(args.date):
+        import validate_paper_push_dois as validator
+
+        current = dict(validator.issue_blocks(DATA_PATH.read_text(encoding="utf-8-sig")))[args.date]
+        papers = merge_papers(saved_papers(current), papers, args.max_papers)
     replace_or_prepend_issue(args.date, issue_block(args.date, papers))
     write_docx(args.date, papers)
     update_history(args.date, papers)

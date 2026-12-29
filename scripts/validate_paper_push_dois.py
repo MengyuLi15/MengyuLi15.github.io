@@ -117,7 +117,7 @@ def retry_delay_seconds(exc: urllib.error.HTTPError, attempt: int) -> float:
     if retry_after and retry_after.isdigit():
         return min(120.0, max(1.0, float(retry_after)))
     if exc.code == 429:
-        return 60.0
+        return min(60.0, 5.0 * 2 ** attempt)
     return min(60.0, 2.0 ** (attempt + 1))
 
 
@@ -130,9 +130,9 @@ def crossref_work(doi: str, retries: int = 5) -> dict:
                 payload = json.loads(response.read().decode("utf-8"))
             return payload["message"]
         except urllib.error.HTTPError as exc:
-            if exc.code == 429 and attempt == 0:
+            if exc.code == 429 and attempt < min(3, retries - 1):
                 delay = retry_delay_seconds(exc, attempt)
-                print(f"Crossref validation HTTP 429; retrying once in {delay:g}s.", file=sys.stderr)
+                print(f"Crossref validation HTTP 429; retrying in {delay:g}s.", file=sys.stderr)
                 time.sleep(delay)
                 continue
             if exc.code != 429 and exc.code in CROSSREF_RETRY_STATUS_CODES and attempt < retries - 1:
@@ -266,7 +266,7 @@ def validate(papers: list[dict[str, str]]) -> list[str]:
                 f"  local:   {paper['journal']}\n"
                 f"  crossref:{remote_journal}"
             )
-        time.sleep(0.12)
+        time.sleep(0.25)
     return errors
 
 
