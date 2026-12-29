@@ -1,6 +1,10 @@
 name: Daily Paper Push
 
 on:
+  # Launch a recovery run with the repaired generator on master.
+  push:
+    branches: [master]
+    paths: ['scripts/generate_paper_push.py']
   schedule:
     # GitHub cron is UTC. Run once per day around 06:17 in Europe/Rome:
     # 05:17 UTC during standard-time months, 04:17 UTC during daylight-saving months.
@@ -37,6 +41,13 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-paper-push-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
   paper-push:

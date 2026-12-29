@@ -1,4 +1,7 @@
 import importlib.util
+import urllib.parse
+from datetime import date
+from types import SimpleNamespace
 import sys
 import unittest
 from pathlib import Path
@@ -105,6 +108,76 @@ class MetadataEscapingTests(unittest.TestCase):
             papers[0]["journal"], "Environmental Science & Technology"
         ))
         self.assertFalse(VALIDATOR.journal_matches(papers[0]["journal"], "Nature"))
+
+
+class CrossrefSearchTests(unittest.TestCase):
+    def setUp(self):
+        for name, value in [
+            ("TARGETED_TITLE_TERMS", ["marine phytoplankton"]),
+            ("TOPIC_TERMS", ["BGC Argo"]),
+            ("_next_search", 0.0),
+        ]:
+            self.enterContext(patch.object(MODULE, name, value))
+        self.enterContext(patch.object(MODULE.time, "sleep"))
+        self.enterContext(patch.object(MODULE, "existing_dois", return_value=set()))
+        self.enterContext(patch.object(MODULE, "focused_team_author_records", return_value=[]))
+
+    def test_all_search_types_request_full_metadata(self):
+        item = {"DOI": "10.1/test", "language": "ru", "container-title": ["Journal"]}
+        result = {"message": {"items": [item]}}
+        for search, query_key in [
+            (MODULE.crossref_title_query, "query.title"),
+            (MODULE.crossref_query, "query.bibliographic"),
+            (MODULE.crossref_author_query, "query.author"),
+        ]:
+            with self.subTest(search=search.__name__), patch.object(
+                MODULE, "http_json", return_value=result
+            ) as get:
+                records = search("ocean", date(2026, 11, 20))
+                params = urllib.parse.parse_qs(urllib.parse.urlsplit(get.call_args.args[0]).query)
+                self.assertNotIn("select", params)
+                self.assertEqual(params[query_key], ["ocean"])
+                self.assertEqual(params["filter"], ["from-created-date:2026-11-20,type:journal-article"])
+                self.assertEqual(records[0]["language"], "ru")
+                self.assertIsNone(MODULE.paper_from_crossref_item(records[0], date.today()))
+
+    def test_bad_request_cannot_publish_empty_issue(self):
+        with patch.object(sys, "argv", ["generate_paper_push.py", "--force"]), patch.object(
+            MODULE, "http_json", side_effect=MODULE.urllib.error.HTTPError(
+                "https://api.crossref.org/works", 400, "Bad Request", {}, None
+            )
+        ), patch.object(MODULE, "replace_or_prepend_issue") as write:
+            with self.assertRaisesRegex(RuntimeError, "All 2 Crossref"):
+                MODULE.main()
+            write.assert_not_called()
+
+    def test_partial_or_malformed_search_is_not_a_valid_empty_day(self):
+        with patch.object(MODULE, "http_json", side_effect=[
+            {"message": {"items": []}}, {"message": {"error": "invalid response"}}
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "incomplete"):
+                MODULE.collect_candidates(120, 50)
+
+    def test_valid_empty_results_are_allowed(self):
+        with patch.object(MODULE, "http_json", return_value={"message": {"items": []}}):
+            self.assertEqual(MODULE.collect_candidates(120, 50), [])
+
+    def test_recovery_keeps_ranked_unique_papers_and_translates_only_selected(self):
+        def as_paper(item, today):
+            return SimpleNamespace(
+                rank=item["rank"], score=10, published="2026-12-01",
+                title=item["DOI"], abstract="ocean", tags="ocean", summary_zh=""
+            )
+
+        records = [{"DOI": "10.1/first", "rank": 3}, {"DOI": "10.1/best", "rank": 1}]
+        with patch.object(MODULE, "http_json", return_value={"message": {"items": records}}), patch.object(
+            MODULE, "paper_from_crossref_item", side_effect=as_paper
+        ) as convert, patch.object(MODULE, "summary_zh", return_value="摘要") as translate:
+            papers = MODULE.collect_candidates(120, 1)
+            self.assertEqual([p.title for p in papers], ["10.1/best"])
+            self.assertEqual(papers[0].summary_zh, "摘要")
+            self.assertEqual(convert.call_count, 2)
+            translate.assert_called_once_with("10.1/best", "ocean", "ocean")
 
 
 class DuplicateIssueTests(unittest.TestCase):

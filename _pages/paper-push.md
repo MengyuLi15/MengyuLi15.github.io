@@ -13,8 +13,14 @@ author_profile: true
 This page archives the daily BGC-Argo, ocean colour, marine heatwave and carbon-pump paper pushes.
 
 <div class="paper-push-system-note">
-  <strong>Automation note.</strong>
-  This paper-push system is deployed on GitHub Actions for scheduled updates, with Codex maintaining the generation workflow, page updates, and ongoing automation adjustments.
+  {% for issue in site.data.paper_pushes %}
+    {% if issue.papers.size > 0 %}
+      <strong>Latest issue</strong>
+      <a href="{{ base_path }}/activities/paper-push/{{ issue.date }}/">{{ issue.date }}</a>
+      · {{ issue.papers | size }} papers
+      {% break %}
+    {% endif %}
+  {% endfor %}
 </div>
 
 <div class="paper-push-toolbar">
@@ -28,6 +34,16 @@ This page archives the daily BGC-Argo, ocean colour, marine heatwave and carbon-
 
 <div class="paper-push-date-list">
 {% for issue in site.data.paper_pushes %}
+  {% if issue.no_update and issue.date >= "2026-12-02" and issue.date <= "2026-12-29" %}
+    {% unless interruption_shown %}
+      <article class="paper-push-date-item">
+        <h3>Archive gap from 2026-11-21 to {{ issue.date }}</h3>
+        <p class="paper-push-meta">DOI validation and search errors interrupted updates. The affected dates have no verified reading lists.</p>
+      </article>
+      {% assign interruption_shown = true %}
+    {% endunless %}
+    {% continue %}
+  {% endif %}
   <article class="paper-push-date-item">
     {% if issue.no_update %}
       <h3>{{ issue.date }}</h3>

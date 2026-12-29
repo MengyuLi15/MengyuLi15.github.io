@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -1214,6 +1215,28 @@ def summary_zh(title: str, abstract: str, tags: str) -> str:
     return "摘要：Crossref 未提供该 DOI 的摘要。"
 
 
+_search_lock = threading.Lock()
+_next_search = 0.0
+
+
+def crossref_items(params: dict[str, str]) -> list[dict]:
+    # The works endpoint returns language in full records but rejects it in select.
+    # Space out all search types, including concurrent author searches.
+    global _next_search
+    with _search_lock:
+        delay = _next_search - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        _next_search = time.monotonic() + 1.1
+    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
+    data = http_json(url)
+    message = data.get("message") if isinstance(data, dict) else None
+    items = message.get("items") if isinstance(message, dict) else None
+    if not isinstance(items, list):
+        raise ValueError("Invalid Crossref response: expected message.items to be a list")
+    return items
+
+
 def crossref_query(query: str, from_date: date, rows: int = 20) -> list[dict]:
     params = {
         "query.bibliographic": query,
@@ -1221,11 +1244,8 @@ def crossref_query(query: str, from_date: date, rows: int = 20) -> list[dict]:
         "sort": "created",
         "order": "desc",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
-    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
-    data = http_json(url)
-    return data.get("message", {}).get("items", [])
+    return crossref_items(params)
 
 
 def crossref_title_query(query: str, from_date: date, rows: int = 20) -> list[dict]:
@@ -1233,11 +1253,8 @@ def crossref_title_query(query: str, from_date: date, rows: int = 20) -> list[di
         "query.title": query,
         "filter": f"from-created-date:{from_date.isoformat()},type:journal-article",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
-    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
-    data = http_json(url)
-    return data.get("message", {}).get("items", [])
+    return crossref_items(params)
 
 
 def crossref_author_query(author_name: str, from_date: date, rows: int = 8) -> list[dict]:
@@ -1248,11 +1265,8 @@ def crossref_author_query(author_name: str, from_date: date, rows: int = 8) -> l
         "sort": "created",
         "order": "desc",
         "rows": str(rows),
-        "select": "DOI,title,author,container-title,published,published-print,published-online,created,URL,abstract,type,language",
     }
-    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
-    data = http_json(url)
-    return data.get("message", {}).get("items", [])
+    return crossref_items(params)
 
 
 def published_sort_value(value: str) -> int:
@@ -1329,7 +1343,7 @@ def paper_from_crossref_item(item: dict, today: date, require_focused_team: bool
         group_zh=group_zh,
         group_en=group_en,
         tags=tags,
-        summary_zh=summary_zh(title, abstract, tags),
+        summary_zh="",  # Translated after ranking and deduplication.
         summary_en=summary_en(title, abstract, tags),
         score=score,
         rank=rank,
@@ -1341,13 +1355,16 @@ def collect_candidates(lookback_days: int, max_papers: int) -> list[Paper]:
     from_date = datetime.now(TZ).date() - timedelta(days=lookback_days)
     seen = existing_dois()
     candidates: dict[str, Paper] = {}
+    succeeded = failed = 0
 
     for query in TARGETED_TITLE_TERMS:
         try:
             items = crossref_title_query(query, from_date, rows=20)
         except Exception as exc:
+            failed += 1
             print(f"Crossref targeted title query failed: {query}: {exc}", file=sys.stderr)
             continue
+        succeeded += 1
         for item in items:
             doi = (item.get("DOI") or "").strip()
             if not doi or doi.lower() in seen or doi.lower() in candidates:
@@ -1363,8 +1380,10 @@ def collect_candidates(lookback_days: int, max_papers: int) -> list[Paper]:
         try:
             items = crossref_query(query, from_date, rows=100)
         except Exception as exc:
+            failed += 1
             print(f"Crossref query failed: {query}: {exc}", file=sys.stderr)
             continue
+        succeeded += 1
         for item in items:
             doi = (item.get("DOI") or "").strip()
             if not doi or doi.lower() in seen or doi.lower() in candidates:
@@ -1373,6 +1392,9 @@ def collect_candidates(lookback_days: int, max_papers: int) -> list[Paper]:
             if paper:
                 candidates[doi.lower()] = paper
         time.sleep(0.05)
+
+    if not succeeded and failed:
+        raise RuntimeError(f"All {failed} Crossref title and topic searches failed. No issue was written.")
 
     author_rows = max(1, int(os.getenv("FOCUSED_TEAM_AUTHOR_ROWS", "8")))
     author_limit = max(0, int(os.getenv("FOCUSED_TEAM_AUTHOR_LIMIT", "60")))
@@ -1400,8 +1422,10 @@ def collect_candidates(lookback_days: int, max_papers: int) -> list[Paper]:
             for index, future in enumerate(concurrent.futures.as_completed(futures), 1):
                 author_name, items, exc = future.result()
                 if exc:
+                    failed += 1
                     print(f"Crossref focused-team author query failed: {author_name}: {exc}", file=sys.stderr)
                     continue
+                succeeded += 1
                 for item in items:
                     doi = (item.get("DOI") or "").strip()
                     if not doi or doi.lower() in seen or doi.lower() in candidates:
@@ -1412,10 +1436,20 @@ def collect_candidates(lookback_days: int, max_papers: int) -> list[Paper]:
                 if index % 50 == 0:
                     print(f"Focused-team author queries checked: {index}/{len(author_records)}")
 
-    return sorted(
+    print(f"Crossref searches: {succeeded} succeeded, {failed} failed, {len(candidates)} candidates.")
+    if not candidates and (failed or not succeeded):
+        raise RuntimeError("Crossref search incomplete. Refusing to report no new papers.")
+    if failed:
+        print(f"::warning::{failed} Crossref searches failed. The results are partial.")
+
+    selected = sorted(
         candidates.values(),
         key=lambda paper: (paper.rank, -paper.score, -published_sort_value(paper.published)),
     )[:max_papers]
+    # Avoid translating hundreds of abstracts that will not appear in the issue.
+    for paper in selected:
+        paper.summary_zh = summary_zh(paper.title, paper.abstract, paper.tags)
+    return selected
 
 
 def q(value: str) -> str:
@@ -1567,7 +1601,7 @@ def replace_or_prepend_issue(today: str, block: str) -> None:
     existing = DATA_PATH.read_text(encoding="utf-8-sig").lstrip("\ufeff") if DATA_PATH.exists() else ""
     pattern = re.compile(rf'(?ms)^- date: "{re.escape(today)}"\n.*?(?=^- date: "|\Z)')
     if pattern.search(existing):
-        updated = pattern.sub(block, existing).rstrip() + "\n"
+        updated = pattern.sub(lambda _: block, existing).rstrip() + "\n"
     else:
         updated = block + ("\n" + existing if existing.strip() else "")
     DATA_PATH.write_text(updated, encoding="utf-8")
