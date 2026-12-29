@@ -133,6 +133,25 @@ author_profile: true
   }
 }
 
+/* In a column the 420px flex basis would fix the height and crop the collage. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .activity-image-box {
+    flex: none;
+    max-width: none;
+    aspect-ratio: auto;
+  }
+
+  .activity-image-box img {
+    display: block;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .activity-image-box:hover img {
+    transform: none;
+  }
+}
+
 /* 深色模式 */
 html[data-theme="dark"] .activity-card {
   background: #1e1e1e;

@@ -23,7 +23,7 @@ color_scheme             : dark
 #               Additional customization can be done by editing /_includes/author-profile.html
 author:
   # Biographic information
-  avatar           : "profile.jpg"
+  avatar           : "profile.webp"
   name             : "Mengyu Li"
   pronouns         : "she/her  |  Ph.D."  
   bio              : "Oceanographer at CNR-ISMAR.\nMarine bio-optics, BGC-Argo observations, ocean colour, and carbon cycling."
