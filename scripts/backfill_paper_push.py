@@ -49,6 +49,7 @@ def discover(start: date, end: date, seen: set[str]):
     for first, last in windows(start, end):
         successful = failed = 0
         processed = set()
+        print(f"Checking Crossref registrations from {first} to {last}", flush=True)
         for params, focused in queries(first, last):
             try:
                 items = daily.crossref_items(params)
@@ -103,7 +104,8 @@ def build_issue(day, current, candidates, limit, retrospective):
             continue
         approved.append(paper)
     if not approved:
-        raise ValueError(f"{day}: all selected papers failed DOI checks")
+        print(f"::warning::{day}: no new records passed validation. Original entry unchanged.")
+        return None
     print(f"{day}: {len(approved)} verified, including {len(old)} retained.", flush=True)
     return daily.issue_block(day, approved, retrospective=retrospective), approved
 
@@ -140,6 +142,8 @@ def main():
             updates[day] = result
     if last not in updates:
         raise RuntimeError(f"No verified issue available for {last}. Previous archive preserved.")
+    if any(day != last for day in found) and len(updates) == 1:
+        raise RuntimeError("No previous day passed DOI checks. Investigate before publishing.")
     write_issues(blocks, updates, last)
     print(f"Rechecked {last} and recovered {len(updates) - int(last in updates)} earlier issues.")
     print(f"Verified {sum(len(row[1]) for row in updates.values())} archived papers.")
