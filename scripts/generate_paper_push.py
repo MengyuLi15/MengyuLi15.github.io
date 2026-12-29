@@ -1335,7 +1335,8 @@ def paper_from_crossref_item(item: dict, today: date, require_focused_team: bool
     return Paper(
         title=title,
         authors=authors,
-        journal=canonical,
+        # Use the canonical key for ranking only. Retain the full Crossref journal name.
+        journal=journal,
         published=published,
         published_month=month,
         published_month_zh=month_zh,

@@ -171,7 +171,7 @@ def crossref_authors(work: dict) -> list[str]:
 def journal_matches(local: str, remote: str) -> bool:
     local_norm = normalize(local)
     remote_norm = normalize(remote)
-    return bool(local_norm and remote_norm and (local_norm in remote_norm or remote_norm in local_norm))
+    return bool(local_norm and local_norm == remote_norm)
 
 
 def author_matches(local: str, remote_authors: list[str]) -> bool:

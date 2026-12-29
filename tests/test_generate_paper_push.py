@@ -42,6 +42,25 @@ class LanguageFilterTests(unittest.TestCase):
         self.assertFalse(VALIDATOR.journal_matches("Проблемы ботаники", "Другой журнал"))
 
 
+class JournalIdentityTests(unittest.TestCase):
+    def test_ranking_does_not_replace_the_published_journal_name(self):
+        item = {
+            "DOI": "10.1/test", "container-title": ["Nature Communications"],
+            "title": ["Marine heatwaves and ocean colour in BGC-Argo phytoplankton observations"],
+            "author": [{"given": "A", "family": "Researcher"}],
+            "published": {"date-parts": [[2026, 12, 8]]}, "language": "en"
+        }
+        record = MODULE.paper_from_crossref_item(item, date(2026, 12, 29))
+        self.assertEqual(record.group_en, "Nature series")
+        self.assertEqual(record.journal, "Nature Communications")
+
+    def test_a_partial_journal_name_cannot_validate_another_title(self):
+        self.assertFalse(VALIDATOR.journal_matches("Nature", "Nature Communications"))
+        self.assertFalse(VALIDATOR.journal_matches("Oceanography", "Progress in Oceanography"))
+        self.assertTrue(VALIDATOR.journal_matches("Journal of Geophysical Research: Oceans",
+                                                 "Journal of Geophysical Research – Oceans"))
+
+
 class TranslationTests(unittest.TestCase):
     def test_translation_chunks_keep_short_sentences(self):
         text = "Short sentence. This is a longer sentence that must also be retained."

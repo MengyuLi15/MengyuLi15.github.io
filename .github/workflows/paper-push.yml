@@ -1,6 +1,9 @@
 name: Daily Paper Push
 
 on:
+  push:
+    branches: [master]
+    paths: ['scripts/generate_paper_push.py']
   schedule:
     # GitHub cron is UTC. Run once per day around 06:17 in Europe/Rome:
     # 05:17 UTC during standard-time months, 04:17 UTC during daylight-saving months.
@@ -73,7 +76,134 @@ jobs:
       - name: Test paper push metadata handling
         run: python -m unittest discover -s tests -v
 
+      - name: Verify recovered journals and add December 29 Chinese digests
+        if: github.event_name == 'push'
+        run: |
+          test "$(git rev-parse HEAD:_data/paper_pushes.yml)" = "10cac9be82e6f16913c11673549f4c948e2547cb"
+          python -u - <<'PYTHON_END'
+          import csv, json, sys, time
+          from functools import lru_cache
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+          sys.path.insert(0, "scripts")
+          import generate_paper_push as daily
+          import validate_paper_push_dois as check
+
+          digests = {
+              "10.1038/s41559-026-03234-8": "中文提要：北极中部 MOSAiC 观测显示，光合生物量在极夜初期骤降，但从 1 月至 3 月中旬保持稳定。生理测量和宏转录组等证据表明，摄食、沉降和病毒感染造成的损失大幅减少。浮游植物可能通过混合营养利用海冰有机质，以少量生物量增长抵消损失。",
+              "10.1029/2026gl123187": "中文提要：研究利用深海 Argo 浮标主要在 3,000–4,000 米深度漂流时记录的温度和压力，估算等温面位移及全日、半日内潮振幅。西南大西洋深层内潮在海底地形崎岖区通常较强，在平坦洋盆较弱。与上层海洋相比，深层振幅的空间分布与海底地形复杂度更为吻合。",
+              "10.1029/2026gb009400": "中文提要：生物地球化学 Argo 浮标和船测资料表明，亚南极模态水中人为碳的累积速率在印度洋最轻和太平洋最密的水体中最高。各密度层在形成区的累积都快于海洋内部的潜沉路径，说明人为碳主要在潜沉前积累，随后与周围水体混合而被稀释。",
+              "10.1029/2026gb009192": "中文提要：2016–2022 年南大洋时间序列站的观测显示，深层溶解铁供应与南塔斯曼海隆的沉积物输入有关，夏季副热带水入侵则改变了表层铁浓度。分粒级铁、碳吸收测量表明，微微型真核生物主导混合层铁循环，铁周转时间为 3–42 天，摄食者和异养细菌促进了铁的再循环。",
+              "10.1029/2026gb009259": "中文提要：研究用群落表观功能响应衡量浮游动物摄食率随浮游植物碳生物量的变化，并对比了 11 个 CMIP6 模型。仅增设浮游植物类群仍难再现大尺度摄食格局，同时区分多种浮游植物和浮游动物功能群可改善空间分布模拟。引入摄食率对温度的依赖后，模型与观测估计更为吻合。",
+              "10.1029/2026gb009127": "中文提要：墨西哥尤卡坦半岛一条长 7 公里的岩溶洞穴断面上，碳同位素显示淡地下水中的溶解有机碳主要来自陆地，强降雨后浓度升高。以保守混合为基准，研究估算半咸水中约 23% 的溶解无机碳由原位过程产生。排向海洋的半咸水虽呈二氧化碳过饱和，但无机碳以碳酸氢根为主。",
+              "10.1029/2026gb009144": "中文提要：研究用 CESM-MARBL 模拟约 1,500 万年前的中新世气候适宜期。大气二氧化碳浓度由 280 升至 560 ppm 时，模拟的全球海洋固碳量增加，小型浮游植物增多并向高纬移动，硅藻减少。这些变化主要源于表层增温和淡水输入改变水体层化，进而重塑营养盐分布。",
+              "10.5194/essd-18-9429-2026": "中文提要：研究对截至 2025 年 1 月已布放且在全球数据中心有记录的 2,429 台生物地球化学 Argo 浮标进行质量控制，结合自动检测与人工复核，重点识别溶解氧、硝酸盐和 pH 异常值。BGC-Argo+ v1.0 统一提供剖面和网格数据，并公开被剔除的异常值信息。",
+              "10.5194/essd-18-9823-2026": "中文提要：GDR-POM 提供 1998–2023 年全球海洋 4 公里分辨率的逐日颗粒有机碳、颗粒有机氮及其比值。填补缺测后，全球海洋日均有效像元覆盖率由 17.03% 升至 70.49%。在两个研究时段和各种覆盖率处理方案下，全球及各受检生物群区的颗粒有机碳氮比均呈下降趋势。",
+              "10.1088/1748-9326/aed17b": "中文提要：模拟显示，2023 年北大西洋海洋热浪在副热带冬季形成，引发的营养盐分布和环流异常持续影响 2024 年的浮游植物生长。热浪于 6 月抵达副极地时，水体已强烈分层，未检测到明显遗留效应。计入遗留效应后，研究估算这次热浪造成的北大西洋净初级生产量损失增加了 18.2%。",
+              "10.1029/2026jc024283": "中文提要：2000–2020 年渤海湾观测显示，约在 2008–2009 年，大型单生的圆筛藻逐渐被以骨条藻为主的小型链状类群取代。温度对大型类群的预测能力最强，小型类群则与溶解无机氮和氮磷比关系最密切。由于使用 77 微米网具采样，结果只代表网具截留的群落。",
+              "10.1029/2026jc024441": "中文提要：研究重建了西北太平洋中尺度涡的三维温盐结构，估算跨温跃层热输送。厄尔尼诺期间，反气旋涡和气旋涡的垂向热量再分配总量分别增加约 16.5% 和 4.5%，拉尼娜期间则分别减少 9.2% 和 2.3%。两类涡旋的响应差异与风场变化对温跃层深度、层化及垂向切变的调节有关。",
+              "10.1002/lno.70595": "中文提要：2020 年阿拉伯海北部出现双峰型海洋热浪。卫星和 BGC-Argo 观测显示，混合层叶绿素 a 浓度下降约 30%，次表层则上升约 30%。首阶段次表层叶绿素增加主要源于光适应，浮游植物碳生物量未同步上升，第二阶段两者才共同增加。",
+              "10.1002/lno.70576": "中文提要：长期浅湖围隔实验设置了三种温度情景和两种营养水平。营养盐添加对浮游植物生物量的影响最大，高营养条件下，粒径大于 0.7 微米的浮游植物对温度的响应更强。除最高温处理外，高营养条件下微微型浮游植物（0.2–2 微米）的相对贡献均较低。",
+              "10.1002/lno.70592": "中文提要：美国科德角湾 20 年的观测显示，当地原本少见的一种颗石藻和一个含潜在产毒种的甲藻属日益常见。宏转录组分析表明，在营养盐受限时，这两个类群凭借各自的适应策略，相较于传统优势类群及同期丰度略增的一种硅藻获得了竞争优势。",
+              "10.1002/lno.70578": "中文提要：巴西帕图斯潟湖河口一年的逐周观测显示，海水占优期表层二氧化碳分压为 252–2,446 微大气压，河水占优期为 359–9,647 微大气压。两期叶绿素 a 均值无显著差异。淡水与海水的混合主导分压变化，浮游植物功能群组成可提供额外解释。",
+              "10.1002/lno.70591": "中文提要：研究让两种浮游植物在 8.5–28.5°C 和四档光照下驯化 10 代。弱光下，生长速率随温度变化的曲线趋于平缓，受试的 G. oceanica 藻株比三角褐指藻藻株对温度和光照更敏感。温度主要影响环境容纳量，光照主要调节光化学效率。",
+              "10.1002/lno.70604": "中文提要：研究通过色素分析估算了海洋、河口、湖泊和河流 6,461 份样品中的隐藻浓度。15 组数据中有 14 组的隐藻检出率超过 90%，检出时其相对贡献的中位数为 0.8%–22.2%。隐藻通常是群落中经常出现的次优势类群，在特定条件下也会形成水华。",
+              "10.1002/lno.70596": "中文提要：易北河河口为期一年的沿程观测显示，硝化作用是春夏季水体中硝酸盐的主要来源，河口全年向近岸海域输出硝酸盐。浮游植物既通过竞争底物直接影响硝化作用，也通过提供可再矿化的有机质，间接为后续硝化过程提供底物。",
+              "10.5194/bg-23-8981-2026": "中文提要：北太平洋 BGC-Argo 观测显示，深层叶绿素极大值的深度中位数为 71 米。9 个 CMIP6 模型均低估了次表层叶绿素占比和峰值的突出程度。即使只比较表层叶绿素与观测吻合的剖面，模型对次表层占比的低估幅度中位数仍达约 5–6 个百分点。",
+              "10.5194/bg-23-8733-2026": "中文提要：北太平洋 14,693 条 BGC-Argo 剖面显示，叶绿素 a 与 700 纳米颗粒后向散射峰值的相对深度随海区和季节变化。副热带夏秋季至少 40%的剖面中，叶绿素峰更深，两峰的压力差超过 25 分巴。相反的排列在亚寒带和过渡区冬季常见，夏季几乎消失。",
+              "10.1029/2026jg010180": "中文提要：1998–2022 年卫星叶绿素观测显示，热带印度洋南北两侧升温速率相近，夏季风期间藻华物候却朝相反方向变化。北印度洋藻华开始时间每十年推迟 9.59 天，持续期缩短 5.54 天。南印度洋则分别提前 16.71 天和延长 16.66 天。",
+              "10.1029/2025jg009652": "中文提要：研究利用叶绿素 a、颗粒碳和颗粒态营养元素剖面，分别估算表层与次表层浮游植物的生物量及元素比值。在北太平洋副热带环流区 ALOHA 站，次表层群落贡献了整层水柱叶绿素 a 储量的 74%，以及浮游植物碳、氮、磷积分储量的 31%–36%。",
+              "10.3389/fmars.2026.1873141": "中文提要：2018 年 6 月至 2019 年 7 月，研究人员在葡萄牙锡尼什的欧洲鲈养殖区附近及海洋参照站开展 6 次监测。数据集含 143 条离散采样记录、152 条垂向剖面记录和 24 条浮游植物组成记录。缺少冬季采样、早期站点覆盖不均及群落样本有限，限制了季节性推断和因果分析。",
+              "10.3389/fmars.2026.1973657": "中文提要：研究利用 webODV 交叉比对夏威夷 ALOHA 站长期观测与周边 BGC-Argo 浮标数据。1990–2024 年，站点温跃层约 400–600 dbar 处的溶解氧逐渐下降。两类观测在 480–520 dbar 范围内呈现一致的下降趋势，表明这一变化也出现在周边海域。",
+              "10.3389/fmars.2026.1935058": "中文提要：研究以 CMIP6 气候预估驱动双层生态系统模型，考察两个海水分层站点的浮游植物垂向分布。高排放情景下，两站表层生物量均显著下降，次表层则显著增加，仅靠表层观测可能遗漏这种变化。可持续排放情景下，垂向变化较弱，模型间的一致性也较低。",
+              "10.3390/rs18234129": "中文提要：在 212 组近岸匹配数据中，实测总悬浮物浓度最高达 51 g/m³，GOCI-II 业务算法却仅反演到 28.13 g/m³，低估主要源于卫星反射率偏差。三波段梯度提升模型将测试集均方根误差从 4.39 降至 2.92 g/m³，但按日期、年份或区域划分测试集时未保持优势。",
+              "10.5194/isprs-archives-l-m-1-2026-373-2026": "中文提要：研究以意大利特拉西梅诺湖为例，用哨兵三号叶绿素 a 产品作为训练和比较基准。尽管样本较少，PRISMA 高光谱模型的决定系数仍达 0.75，高于 Landsat 多光谱模型的 0.58，绝对误差中位数也更低。该比较缺少大规模现场实测验证。",
+              "10.3390/rs18244319": "中文提要：研究汇集海南岛周边海域六个航次的 82 组分粒级叶绿素 a 观测，比较一个四参数模型及其两种变体，考察如何为浮游植物粒级结构的长期卫星监测选取区域参数。现有摘要在介绍模型约束时中断，未提供模型表现或长期变化结果。",
+              "10.5194/os-22-3981-2026": "中文提要：南半球夏季的分级过滤观测显示，威德尔海西北部陆架和外海均以中等粒级的浮游植物为主，结合卫星数据绘制的分布图也支持这一结果。南大洋其他海区的区域水色算法在当地表现优于全球标准算法，后者系统性低估了叶绿素 a 浓度。",
+              "10.3390/jmse14232250": "中文提要：这篇综述指出，南海北部悬浮颗粒物兼有陆源和生物源成分，形态从致密的粪粒到疏松的聚集体不等。组成、孔隙率和形状共同影响颗粒的有效密度与水动力阻力，单靠粒径难以解释沉降行为。环流、中尺度涡和内波还会改变颗粒的来源与空间分布。",
+              "10.2166/wqrj.2026.155": "中文提要：2022–2025 年秘鲁北部拉利伯塔德近海四个站点的模式数据表明，表层叶绿素 a 在 2023 年总体下降，2024 年回升，2025 年再次下降。溶解氧最低为 4.58 mg/L，营养盐与叶绿素及溶解氧的相关性因站点而异，尚不能据此判定存在持续缺氧或陆源营养盐输入。",
+              "10.1093/ismeco/ycag352": "中文提要：对巴耶德布拉沃水库连续 10 个月的观测显示，微囊藻属内部不同群体的丰度变化与水体中微囊藻毒素浓度显著相关。水库中不同毒素组分的变化也与微囊藻群落组成有关，提示评估水华的生态风险时应关注群落内部差异。",
+              "10.1093/femsec/fiag135": "中文提要：2020–2023 年，摩泽尔河在非水华季节也持续有微囊藻出现，2020 年和 2022 年夏末藻类丰度达到高峰并形成水华。感染微囊藻的噬藻体与宿主在季节和沿河分布上呈显著正相关，但研究未发现噬藻体导致水华消退的证据。",
+              "10.37614/2949-1185.2026.5.4.004": "中文提要：2023 年 6 月，研究人员调查了巴伦支海东南部水体和海底沉积物中的光合色素。水体叶绿素 a 浓度为 0.34–1.22 mg/m³，在底层显著降低。按沉积物干重计，叶绿素 a 含量为 5.04–19.25 μg/g，与脱镁叶绿素 a 合计为 8.17–31.87 μg/g。",
+              "10.12989/ose.2024.14.1.085": "中文提要：这篇综述梳理了卫星遥感、现场观测和数值模型在海洋表层流预报中的应用，指出数据同化和次网格尺度过程的表征仍是难点。数据延迟、缺测和处理记录不全也会制约预报。作者建议加强多平台观测整合与偏差订正，并探索可解释机器学习方法。",
+              "10.35595/2414-9179-2026-4-32-182-196": "中文提要：研究利用 2025 年 3 月下旬的 Landsat 8 影像估算斯瓦尔巴群岛三处沿岸固定冰的宽波段反照率。三处冰面的反照率均与洁净积雪显著不同，统计分布也均偏离正态分布。空间分析表明，冰面污染主要来自远距离大气输送后的沉降，当地污染源未被认定为成因。",
+              "10.51584/ijrias.2026.11120133": "中文提要：研究利用 GNOME 模型和哥白尼海洋服务提供的海流数据，重建了 2021 年斯里兰卡西海岸 X-Press Pearl 号事故后的溢油漂移过程。6 月 8 日，模拟油膜面积为 0.536 平方公里，较 RADARSAT-2 观测值高约 5.1%。受卫星重访间隔和近岸过程解析能力限制，现有观测还无法验证整条漂移轨迹。"
+          }
+          check.crossref_work = lru_cache(maxsize=160)(check.crossref_work)
+          data = daily.DATA_PATH.read_text(encoding="utf-8-sig")
+          blocks = dict(check.issue_blocks(data))
+          assert "".join(blocks.values()) == data
+          seen, used, journals, changed = set(), set(), {}, {}
+          for day, raw in blocks.items():
+              if not "2026-11-21" <= day <= "2026-12-29" or check.issue_flag(raw, "no_update"):
+                  continue
+              meta, *items = raw.split("\n    - title: ")
+              records = check.parse_papers(raw)
+              assert len(items) == len(records) and records
+              for i, paper in enumerate(records):
+                  key = paper["doi"].lower()
+                  assert key not in seen
+                  seen.add(key)
+                  work = check.crossref_work(paper["doi"])
+                  assert work["DOI"].lower() == key
+                  actual = daily.best_journal(work)
+                  old = paper["journal"]
+                  if actual != old:
+                      assert actual and daily.canonical_journal(actual) == old, (actual, old)
+                      before = "      journal: " + daily.q(old) + "\n"
+                      assert items[i].count(before) == 1
+                      items[i] = items[i].replace(before, "      journal: " + daily.q(actual) + "\n")
+                      journals[key] = actual
+                      print(day, key, old, "->", actual)
+                  if key in digests:
+                      assert day == "2026-12-29" and paper["summary_en"].startswith("Abstract:")
+                      before = daily.q(paper["summary_zh"])
+                      assert items[i].count(before) == 2
+                      items[i] = items[i].replace(before, daily.q(digests[key]))
+                      used.add(key)
+                  new = check.parse_papers("    - title: " + items[i])
+                  assert len(new) == 1 and new[0]["journal"] == actual
+                  errors = check.validate(new)
+                  if errors:
+                      raise RuntimeError(errors)
+              updated = "\n    - title: ".join([meta, *items])
+              if updated != raw:
+                  blocks[day] = updated
+                  changed[day] = daily.saved_papers(updated)
+          assert len(seen) == 155 and used == set(digests) and len(used) == 38
+          assert len(changed["2026-12-29"]) == 45
+          assert journals["10.1038/s41467-026-79514-5"] == "Nature Communications"
+
+          with daily.HISTORY_PATH.open("r", encoding="utf-8-sig", newline="") as stream:
+              reader = csv.DictReader(stream)
+              columns = reader.fieldnames
+              history = list(reader)
+          fixed = set()
+          for row in history:
+              key = row["doi"].lower()
+              if key in journals:
+                  assert "2026-11-21" <= row["date"] <= "2026-12-29"
+                  row["journal"] = journals[key]
+                  fixed.add(key)
+          assert fixed == set(journals)
+          with daily.HISTORY_PATH.open("w", encoding="utf-8-sig", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=columns)
+              writer.writeheader()
+              writer.writerows(history)
+          daily.DATA_PATH.write_text("".join(blocks.values()), encoding="utf-8")
+          for day, papers in changed.items():
+              daily.write_docx(day, papers, retrospective=day != "2026-12-29")
+              path = daily.ROOT / "files" / "paper-push" / f"daily_paper_push_{day}.docx"
+              with ZipFile(path) as doc:
+                  assert doc.testzip() is None
+                  text = "".join(ET.fromstring(doc.read("word/document.xml")).itertext())
+                  for paper in papers:
+                      assert all(value in text for value in (paper.doi, paper.journal, paper.title, paper.summary_zh))
+          print(f"Verified {len(seen)} records, corrected {len(journals)} journal names, added {len(used)} digests and checked {len(changed)} Word editions.")
+          PYTHON_END
+
       - name: Generate daily paper push
+        if: github.event_name != 'push'
         env:
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '120' }}
           MAX_PAPERS: ${{ github.event.inputs.max_papers || '50' }}
@@ -111,7 +241,12 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Add paper push for $(date -u +%F)"
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            git add -- _data/paper_pushes.yml 推送历史_论文索引.csv files/paper-push/*.docx
+            git commit -m "Use full journal names in recovered papers and add 38 Chinese digests to the December 29 issue"
+          else
+            git add -A
+            git commit -m "Add paper push for $(date -u +%F)"
+          fi
           git pull --rebase origin "${GITHUB_REF_NAME:-master}"
           git push
