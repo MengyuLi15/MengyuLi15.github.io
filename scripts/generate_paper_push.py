@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import csv
+import gzip
 import html
 import json
 import os
@@ -690,11 +691,16 @@ def retry_delay_seconds(exc: urllib.error.HTTPError, attempt: int) -> float:
 
 def http_json(url: str, retries: int = 5, label: str = "Crossref"):
     for attempt in range(retries):
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
         try:
             with urllib.request.urlopen(request, timeout=15) as response:
-                return json.loads(response.read().decode("utf-8"))
+                payload = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    payload = gzip.decompress(payload)
+                return json.loads(payload.decode("utf-8"))
         except urllib.error.HTTPError as exc:
+            if exc.code == 429 and label == "Translation":
+                raise
             if exc.code == 429 and attempt < min(retries - 1, 3):
                 delay = retry_delay_seconds(exc, attempt)
                 print(f"{label} HTTP 429; retrying in {delay:g}s.", file=sys.stderr)
@@ -889,27 +895,13 @@ def is_future_publication(parts: list[int], today: date) -> bool:
 
 
 def authors_from_item(item: dict) -> str:
-    names = []
-    for author in item.get("author", [])[:8]:
-        given = author.get("given", "").strip()
-        family = author.get("family", "").strip()
-        name = " ".join(part for part in [given, family] if part) or author.get("name", "").strip()
-        if name:
-            names.append(name)
-    if len(item.get("author", [])) > 8:
-        names.append("et al.")
-    return "; ".join(names) or "Authors not available"
+    names = author_names_from_item(item)
+    return "; ".join(names[:8] + (["et al."] if len(names) > 8 else [])) or "Authors not available"
 
 
 def author_names_from_item(item: dict) -> list[str]:
-    names = []
-    for author in item.get("author", []):
-        given = author.get("given", "").strip()
-        family = author.get("family", "").strip()
-        name = " ".join(part for part in [given, family] if part) or author.get("name", "").strip()
-        if name:
-            names.append(name)
-    return names
+    from validate_paper_push_dois import crossref_authors
+    return crossref_authors(item)
 
 
 def normalize_person_name(value: str) -> str:
@@ -1198,20 +1190,23 @@ def summary_en(title: str, abstract: str, tags: str) -> str:
     return "Abstract: Crossref did not provide an abstract for this DOI."
 
 
+_translation_resume = 0.0
+
+
 def summary_zh(title: str, abstract: str, tags: str) -> str:
+    global _translation_resume
     abstract_text = abstract_body(abstract)
     if abstract_text:
-        try:
-            return f"摘要：{translate_to_chinese(abstract_text)}"
-        except Exception as exc:
-            action_zh, _ = infer_action(title, tags)
-            result_zh, _ = infer_result(title, tags)
-            print(
-                f"Chinese abstract translation failed; using a Chinese fallback summary "
-                f"for {title!r}: {exc}",
-                file=sys.stderr,
-            )
-            return f"摘要：{action_zh} {result_zh}"
+        if time.monotonic() >= _translation_resume:
+            try:
+                return f"摘要：{translate_to_chinese(abstract_text)}"
+            except Exception as exc:
+                if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                    _translation_resume = time.monotonic() + 600
+                    print("::warning::Translation service rate limited. Pausing translations for ten minutes.")
+                else:
+                    print(f"Translation unavailable for {title!r}: {exc}", file=sys.stderr)
+        return "摘要：中文翻译暂不可用。请切换至英文查看原文摘要。"
     return "摘要：Crossref 未提供该 DOI 的摘要。"
 
 
@@ -1220,8 +1215,13 @@ _next_search = 0.0
 
 
 def crossref_items(params: dict[str, str]) -> list[dict]:
-    # The works endpoint returns language in full records but rejects it in select.
-    # Space out all search types, including concurrent author searches.
+    # Avoid downloading entire reference lists for large searches. "language"
+    # cannot be selected, so it is also checked on the full DOI record.
+    if int(params.get("rows", "0")) >= 100:
+        params = dict(params, select=(
+            "DOI,title,author,container-title,published,published-print,"
+            "published-online,created,URL,abstract,type"
+        ))
     global _next_search
     with _search_lock:
         delay = _next_search - time.monotonic()
@@ -1783,6 +1783,25 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def verify_candidates(day: str, candidates: list[Paper]) -> list[Paper]:
+    import validate_paper_push_dois as validator
+
+    parsed = validator.parse_papers(issue_block(day, candidates))
+    if len(candidates) != len(parsed):
+        raise ValueError("Could not read all generated metadata")
+    approved = []
+    for candidate, record in zip(candidates, parsed):
+        errors = validator.validate([record])
+        if errors:
+            print(f"::warning::Withholding {candidate.doi} for review: {errors}")
+        else:
+            approved.append(candidate)
+    if not approved:
+        raise RuntimeError("No candidates passed validation. The archive was not changed.")
+    print(f"Verified {len(approved)} of {len(candidates)} candidates for {day}.")
+    return approved
+
+
 def main() -> int:
     args = parse_args()
     if not args.dry_run and not args.force and issue_exists(args.date):
@@ -1813,6 +1832,7 @@ def main() -> int:
         for paper in papers[:10]:
             print(f"- {paper.published_month} | {paper.journal} | {paper.title} | {paper.doi}")
         return 0
+    papers = verify_candidates(args.date, papers)
     if args.force and issue_exists(args.date):
         import validate_paper_push_dois as validator
 

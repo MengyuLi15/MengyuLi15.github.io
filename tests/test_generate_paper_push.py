@@ -184,6 +184,29 @@ class CrossrefSearchTests(unittest.TestCase):
             translate.assert_called_once_with("10.1/best", "ocean", "ocean")
 
 
+class AuthorTests(unittest.TestCase):
+    def test_institution_before_person_does_not_replace_first_author(self):
+        item = {"author": [{"name": "Ocean Institute"}, {"given": "S.V.", "family": "Vazyulya"}]}
+        self.assertEqual(MODULE.authors_from_item(item), "S.V. Vazyulya")
+        self.assertEqual(VALIDATOR.crossref_authors(item), ["S.V. Vazyulya"])
+        self.assertEqual(MODULE.authors_from_item({"author": [{"name": "Ocean Team"}]}), "Ocean Team")
+
+    def test_rate_limit_pauses_requests_and_retains_english_option(self):
+        limit = MODULE.urllib.error.HTTPError("https://example.org", 429, "Too Many Requests", {}, None)
+        with patch.object(MODULE, "_translation_resume", 0), patch.object(
+            MODULE, "translate_to_chinese", side_effect=limit
+        ) as service:
+            for _ in range(2):
+                self.assertIn("英文", MODULE.summary_zh("Sea", "Original English abstract", "ocean"))
+            service.assert_called_once()
+
+    def test_large_queries_do_not_select_language(self):
+        with patch.object(MODULE, "http_json", return_value={"message": {"items": []}}) as get:
+            MODULE.crossref_query("BGC-Argo", date(2026, 11, 20), rows=100)
+        fields = urllib.parse.parse_qs(urllib.parse.urlsplit(get.call_args.args[0]).query)["select"][0]
+        self.assertNotIn("language", fields.split(","))
+
+
 class RecoveryTests(unittest.TestCase):
     def paper(self, doi):
         return MODULE.Paper(
@@ -193,6 +216,14 @@ class RecoveryTests(unittest.TestCase):
             tags="BGC-Argo", summary_zh="摘要：已收录。", summary_en="Abstract: A profile.",
             score=9, rank=1,
         )
+
+    def test_one_bad_record_cannot_block_verified_papers(self):
+        candidates = [self.paper("10.1/first"), self.paper("10.1/second")]
+        with patch.object(backfill.check, "validate", side_effect=[["mismatch"], []]):
+            self.assertEqual(MODULE.verify_candidates("2026-12-29", candidates), candidates[1:])
+        with patch.object(backfill.check, "validate", return_value=["unavailable"]):
+            with self.assertRaises(RuntimeError):
+                MODULE.verify_candidates("2026-12-29", candidates)
 
     def test_windows_include_every_day_once_and_separate_today(self):
         from datetime import timedelta

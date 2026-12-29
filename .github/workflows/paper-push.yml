@@ -3,7 +3,7 @@ name: Daily Paper Push
 on:
   push:
     branches: [master]
-    paths: ['scripts/backfill_paper_push.py']
+    paths: ['scripts/generate_paper_push.py']
   schedule:
     # GitHub cron is UTC. Run once per day around 06:17 in Europe/Rome:
     # 05:17 UTC during standard-time months, 04:17 UTC during daylight-saving months.
@@ -62,9 +62,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          # Use the latest branch after the in-progress daily job releases the lock.
-          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -90,11 +87,6 @@ jobs:
           BACKFILL_FROM: ${{ github.event.inputs.backfill_from }}
           BACKFILL_THROUGH: ${{ github.event.inputs.backfill_through }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            BACKFILL_FROM="2026-11-21"
-            BACKFILL_THROUGH="2026-12-29"
-            python -c 'import sys; sys.path.insert(0, "scripts"); import validate_paper_push_dois as v; rows = dict(v.issue_blocks(v.DEFAULT_DATA.read_text(encoding="utf-8-sig"))); sys.exit(0 if v.parse_papers(rows.get("2026-12-29", "")) else "Waiting for a verified December 29 issue")'
-          fi
           if [[ -n "$BACKFILL_FROM" ]]; then
             python -u scripts/backfill_paper_push.py \
               --start "$BACKFILL_FROM" \

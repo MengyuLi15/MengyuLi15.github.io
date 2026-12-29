@@ -155,14 +155,17 @@ def crossref_month(work: dict) -> str:
 
 
 def crossref_authors(work: dict) -> list[str]:
-    authors = []
+    # Some deposits interleave institutional affiliations with personal authors.
+    authors, organizations = [], []
     for author in work.get("author", []):
         given = (author.get("given") or "").strip()
         family = (author.get("family") or "").strip()
         name = " ".join(part for part in (given, family) if part)
         if name:
             authors.append(name)
-    return authors
+        elif (author.get("name") or "").strip():
+            organizations.append(author["name"].strip())
+    return authors or organizations
 
 
 def journal_matches(local: str, remote: str) -> bool:
@@ -237,6 +240,9 @@ def validate(papers: list[dict[str, str]]) -> list[str]:
             errors.append(f"{paper['index']}. {doi}: Crossref lookup failed: {exc}")
             continue
 
+        language = (work.get("language") or "").lower().replace("_", "-")
+        if language and language.split("-")[0] not in {"en", "eng"}:
+            errors.append(f"{paper['index']}. {doi}: non-English work ({language})")
         remote_title = clean_text((work.get("title") or [""])[0])
         remote_journal = clean_text((work.get("container-title") or [""])[0])
         remote_month = crossref_month(work)
