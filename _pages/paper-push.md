@@ -32,16 +32,21 @@ This page archives the daily BGC-Argo, ocean colour, marine heatwave and carbon-
 
 ## Dates
 
+{% assign recovered = site.data.paper_pushes | where: "retrospective", true %}
+{% if recovered.size > 0 %}
+{% assign recovered_papers = 0 %}
+{% for issue in recovered %}
+  {% assign issue_size = issue.papers | size %}
+  {% assign recovered_papers = recovered_papers | plus: issue_size %}
+{% endfor %}
+<p class="paper-push-meta">{{ recovered_papers }} papers in {{ recovered.size }} retrospective issues are grouped by Crossref DOI registration date. Publication dates appear with each paper.</p>
+{% else %}
+<p class="paper-push-meta">Search and validation errors interrupted updates from 21 November to 28 December 2026.</p>
+{% endif %}
+
 <div class="paper-push-date-list">
 {% for issue in site.data.paper_pushes %}
   {% if issue.no_update and issue.date >= "2026-12-02" and issue.date <= "2026-12-29" %}
-    {% unless interruption_shown %}
-      <article class="paper-push-date-item">
-        <h3>Archive gap from 2026-11-21 to {{ issue.date }}</h3>
-        <p class="paper-push-meta">DOI validation and search errors interrupted updates. The affected dates have no verified reading lists.</p>
-      </article>
-      {% assign interruption_shown = true %}
-    {% endunless %}
     {% continue %}
   {% endif %}
   <article class="paper-push-date-item">
@@ -50,7 +55,11 @@ This page archives the daily BGC-Argo, ocean colour, marine heatwave and carbon-
     {% else %}
       <h3><a href="{{ base_path }}/activities/paper-push/{{ issue.date }}/">{{ issue.date }}</a></h3>
     {% endif %}
-    <p class="paper-push-meta">Run date: {{ issue.generated_at | default: issue.display_date | default: issue.date }}</p>
+    {% if issue.retrospective %}
+      <p class="paper-push-meta">Crossref registration date · Added {{ issue.generated_at }}</p>
+    {% else %}
+      <p class="paper-push-meta">Run date: {{ issue.generated_at | default: issue.display_date | default: issue.date }}</p>
+    {% endif %}
     {% if issue.no_update %}
       <p class="paper-push-meta">{{ issue.summary_en | default: issue.summary }}</p>
     {% else %}
