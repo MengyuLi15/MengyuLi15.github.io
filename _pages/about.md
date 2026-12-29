@@ -265,7 +265,7 @@ html[data-theme="dark"] a {
   </div>
 
   <p>
-    I am a Postdoctoral Researcher at CNR-ISMAR in Rome, working on marine bio-optics,
+    I am an oceanographer at CNR-ISMAR in Rome, working on marine bio-optics,
     BGC-Argo observations, and ocean biogeochemistry.
   </p>
 
