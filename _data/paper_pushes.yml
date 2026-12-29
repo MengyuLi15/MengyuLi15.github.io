@@ -1,3 +1,21 @@
+- date: "2026-12-29"
+  generated_at: "2026-12-29 15:26 CET"
+  no_update: true
+  previous_date: "2026-12-28"
+  title: "每日论文推送：今日暂无新增"
+  title_zh: "每日论文推送：今日暂无新增"
+  title_en: "Daily Paper Push: no new papers captured today"
+  summary: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-28 保持一致。"
+  summary_zh: "今日尚未捕捉到符合更新规则的新论文，论文列表与 2026-12-28 保持一致。"
+  summary_en: "No new papers matching the update rules were captured today; the paper list remains unchanged from 2026-12-28."
+  docx: ""
+  figure:
+  italian_phrase: "Dolce color d'oriental zaffiro."
+  italian_source: "Dante, Commedia, Purgatorio I, 13; Italian original from Kalliope"
+  italian_explanation_zh: "《炼狱篇》开头的天空颜色，像东方蓝宝石一样清甜。它与《地狱篇》的黑暗形成鲜明转场。"
+  italian_explanation_en: "At the opening of Purgatorio, the sky has the sweet color of oriental sapphire. It is a radiant transition out of Inferno's darkness."
+  papers: []
+
 - date: "2026-12-28"
   generated_at: "2026-12-28 16:16 CET"
   no_update: true
