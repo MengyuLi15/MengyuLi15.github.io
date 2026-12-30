@@ -283,6 +283,11 @@ dialog::backdrop{background:#050708bd}
 @media (any-pointer:fine){
  #exploreHold{height:clamp(480px,82svh,900px);pointer-events:none}
 }
+/* Let a touch flick settle without snapping or intercepting scrolling. */
+@media (pointer:coarse) and (hover:none){
+ #exploreHold{height:clamp(240px,50svh,480px);pointer-events:none}
+ #seek{top:-11px;height:40px;touch-action:pan-y pinch-zoom}
+}
 #deployPrompt[inert]{pointer-events:none}
 #deployDistance{height:clamp(1900px,440svh,5400px);pointer-events:none}
 #exploreStage.inTransit #device{visibility:hidden}
@@ -319,8 +324,14 @@ dialog::backdrop{background:#050708bd}
  #meterNumber{font-size:2rem}
  #depthTicks{height:50svh}
 }
+#modelGrip{display:none}
 @media (pointer:coarse){
  #board[data-view="whole"] #device{touch-action:pan-y pinch-zoom}
+ /* Declare gesture ownership before pointerdown. The margins stay scrollable. */
+ #board[data-view="whole"] #modelGrip{
+  display:block;position:absolute;inset:0;z-index:1;touch-action:none;
+  clip-path:var(--grip,inset(50%))
+ }
 }
 /* A final scroll reveals the deployment record alongside the model. */
 #identityDistance{height:clamp(440px,84svh,990px);pointer-events:none}
@@ -1270,6 +1281,7 @@ dialog{--dialog-edge:clamp(21px,4.65vw,34px);--dialog-text:clamp(.94rem,2.75vw,1
 </div>
 <div class="drawing" id="board" data-view="whole" tabindex="0" role="group">
 <canvas id="device" aria-hidden="true"></canvas>
+<div id="modelGrip" aria-hidden="true"></div>
 <svg id="leaders" aria-hidden="true"><path id="lead" pathLength="1"/><circle id="pin" r="4"/></svg>
 <button id="callout" aria-haspopup="dialog" aria-live="polite" tabindex="-1"><strong><span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></strong><small></small></button>
 </div>
@@ -1756,6 +1768,8 @@ dialog{--dialog-edge:clamp(21px,4.65vw,34px);--dialog-text:clamp(.94rem,2.75vw,1
 'use strict';
 const q=s=>document.querySelector(s), qa=s=>Array.from(document.querySelectorAll(s));
 const languageSelect=q('#lang');
+const touchLayout=matchMedia('(pointer:coarse) and (hover:none)');
+const covered=p=>p<(touchLayout.matches ? .45 : .93);
 let onCover=true,deployActive=false;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.scrollTo(0,0);
@@ -2255,6 +2269,25 @@ function raster(){
 let drawnLevel=-1;
 // Retain the two working sets across rotation, assembly and the final still.
 const surfaces=[null,null];
+const modelGrip=q('#modelGrip'),coarse=matchMedia('(pointer:coarse)');
+function fitGrip(){
+ // Project the assembled mesh bounds with the canvas roll, plus finger tolerance.
+ // Reuse the current target while the board owns the pointer.
+ if(!coarse.matches||deployActive||targetMode||orbit)return;
+ let left=w,right=0,top=h,bottom=0;
+ for(let i=0;i<V.length;i+=6){
+  const x=V[i],y=V[i+1];
+  if(x===-9999)continue;
+  left=Math.min(left,x);right=Math.max(right,x);
+  top=Math.min(top,y);bottom=Math.max(bottom,y)
+ }
+ const pad=16*scale/world;
+ const corner=(x,y)=>fromPixel(x,y).map(n=>Math.round(n)+'px').join(' ');
+ modelGrip.style.setProperty('--grip','polygon('+[
+  corner(left-pad,top-pad),corner(right+pad,top-pad),
+  corner(right+pad,bottom+pad),corner(left-pad,bottom+pad)
+ ].join(',')+')')
+}
 function render(){
  // Maintain one projection scale and a constant frame through every step.
  const sc=fast?clamp(world*1.1,1.45,2.55):clamp(world*2.7,4.35,9);
@@ -2277,7 +2310,7 @@ function render(){
  canvas.style.width=w*world/sc+'px';canvas.style.height=h*world/sc+'px';
  canvas.style.left=(cx-w*world/sc/2)+'px';canvas.style.top=(cy-h*world/sc/2)+'px';
  canvas.style.transform='rotate('+roll+'deg)';
- setAngle();projectMesh();raster();drawnLevel=level
+ setAngle();projectMesh();raster();fitGrip();drawnLevel=level
 }
 function layout(){
  boardH=board.clientHeight;boardW=board.clientWidth;
@@ -2596,6 +2629,7 @@ detail.addEventListener('close',()=>{if(chosen&&parts[selected]!==chosen)locate(
 
 
 board.onpointerdown=e=>{
+ if(e.pointerType==='touch'&&coarse.matches&&!targetMode&&e.target!==modelGrip)return;
  if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
  if(busy){
   if(motionKind!=='turn')return;
@@ -2764,12 +2798,23 @@ function paint(){
 }
 function jump(t){position=t;player(false);paint()}
 seek.oninput=()=>jump(Number(seek.value)/250);
-seek.addEventListener('pointerdown',()=>player(false));
+let pendingSeek=null;
+seek.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;
+ if(e.pointerType==='touch')pendingSeek={id:e.pointerId,position,running};
+ player(false)
+});
+seek.addEventListener('pointerup',()=>{pendingSeek=null});
+seek.addEventListener('pointercancel',e=>{
+ // Native vertical scrolling may cancel a range input after its initial jump.
+ if(pendingSeek?.id!==e.pointerId)return;
+ position=pendingSeek.position;player(pendingSeek.running);pendingSeek=null;paint()
+});
 play.onclick=()=>player(!running);
 q('#restart').onclick=()=>{position=0;player(true);paint()};
 function advance(now){
  const dt=Math.max(0,Math.min(150,now-prev));prev=now;
- if(!onCover&&!deployActive&&running&&captionVisible&&!detail.open&&!about.open&&!document.hidden){
+ if(!onCover&&!seek.closest('[inert]')&&running&&captionVisible&&!detail.open&&!about.open&&!document.hidden){
   position+=dt/phaseDurationMs;
   if(position>=5)position-=5;
   paint();
@@ -4233,8 +4278,13 @@ function makeJourney(parentScene,refresh){
   pin.setAttribute('aria-valuetext',slider.getAttribute('aria-valuetext'));
   thermo.show(pts[selected].cycle)
  }
+ // Once the full route exists, slider input should not rewind the page
+ // while the profile panel is still sliding into view.
+ function localSelection(){return interactive||(touchLayout.matches&&index===last)}
  function choose(i){
-  if(interactive)showCast(i);else jumpTo(i)
+  if(interactive)showCast(i);
+  else if(localSelection()){selected=clamp(i,0,last);updateFix(selected);refresh()}
+  else jumpTo(i)
  }
  function nearestMark(e,radius=Infinity){
   const box=map.getBoundingClientRect();
@@ -4305,7 +4355,7 @@ function makeJourney(parentScene,refresh){
   thermo.sectionMode(section);
   fold=motion.matches?(reveal>=.50?1:0):between(.115,.935,reveal);
   const appear=between(.61,.987,fold);
-  const ready=fold>=.98;
+  const ready=touchLayout.matches?appear>.1:fold>=.98;
   if(ready!==interactive){
    interactive=ready;
    if(!ready){hideHint();thermo.close();finishPin();map.style.cursor=''}
@@ -4522,7 +4572,7 @@ function makeJourney(parentScene,refresh){
   g.globalAlpha=opacity*(1-current);
   const r=clamp(Math.min(w,h)*.006,3.4,6);
   g.fillStyle='#ffcf74';
-  const currentPoint=current>0?marks[selected]:head;
+  const currentPoint=current>0||localSelection()?marks[selected]:head;
   g.beginPath();g.arc(currentPoint.x,currentPoint.y,r,0,Math.PI*2);g.fill();
   g.restore()
  }
@@ -4570,7 +4620,7 @@ function makeJourney(parentScene,refresh){
   const endFade=revealEnd(clamp(scroll-4,0,1));
   const away=clamp(scroll-3,0,1);
   const out=motion.matches?(away>.5?1:0):away;
-  host.hidden=u<=0;host.inert=u<overview-.008||out>.066;
+  host.hidden=u<=0;host.inert=u<(touchLayout.matches ? .11 : overview-.008)||out>.066;
   if(out<=.066&&departing){world.hide();departing=false;lockedMap='';host.style.visibility='';hud.style.opacity=1}
   parentScene.style.opacity=1-t;parentScene.inert=u>.024;
   parentScene.style.visibility=t>=1?'hidden':'';
@@ -4627,7 +4677,7 @@ function makeJourney(parentScene,refresh){
   annotations(c,w,h,u);plot(c,w,h,u);
   hud.style.opacity=between(.092,overview,u);
   if(displayLocale!==locale)localize();
-  if(appear>0)showCast(selected);else updateFix(index);
+  if(appear>0)showCast(selected);else updateFix(localSelection()?selected:index);
   if(interactive&&!hinted)showHint();
   return {x:marks[0].x,y:marks[0].y,t:between(0,.132,u),hide:t>=1,u}
  }
@@ -4638,7 +4688,7 @@ function makeJourney(parentScene,refresh){
  }
  slider.max=last;
  slider.oninput=()=>choose(Number(slider.value));
- prevBtn.onclick=()=>choose((interactive?selected:index)-1);next.onclick=()=>choose((interactive?selected:index)+1);
+ prevBtn.onclick=()=>choose((localSelection()?selected:index)-1);next.onclick=()=>choose((localSelection()?selected:index)+1);
  go.onclick=()=>window.scrollTo({top:from+length*overview,behavior:motion.matches?'instant':'smooth'});
  q('#journeySources').onclick=()=>notes.showModal();
  map.onclick=e=>{
@@ -4678,6 +4728,7 @@ function makeJourney(parentScene,refresh){
 }
 
 function makeDeployment(main,source,scheduleReveal){
+ const structure=q('#floatPage .struct');
  const stage=q('#exploreStage'),prompt=q('#deployPrompt'),spacer=q('#deployDistance');
  const hold=q('#exploreHold'),ending=q('#identityDistance'),identity=q('#floatIdentity');
  const identityLines=Array.from(identity.children);
@@ -4699,13 +4750,13 @@ function makeDeployment(main,source,scheduleReveal){
   const interrupted=busy&&(sequence!==Number(targetMode)||exploded!==targetMode);
   pose={yaw,pitch,roll,split,focusPart:chosen?chosen.id:'',interrupted};
   stopAnim();setMenu(false);
-  deployActive=true;main.inert=true;prompt.inert=true;
+  deployActive=true;structure.inert=true;main.inert=true;prompt.inert=true;
   stage.classList.add('inTransit');scene.hidden=false;
   preload()
  }
  function leave(cover){
   journey.paint(0);deployActive=false;scene.hidden=true;stage.classList.remove('inTransit');
-  main.style.removeProperty('opacity');main.inert=cover;
+  main.style.removeProperty('opacity');structure.inert=false;main.inert=cover;
   yaw=pose.yaw;pitch=pose.pitch;roll=pose.roll;split=pose.split;focusPart=pose.focusPart;
   fast=false;prev=performance.now();updateModel();
   if(pose.interrupted)mode(targetMode);
@@ -4730,7 +4781,10 @@ function makeDeployment(main,source,scheduleReveal){
   const box=board.getBoundingClientRect(),bx=box.left+cx,by=box.top+cy;
   const isLong=by<h*.17||by>h*.88;
   const reduce=motion.matches;
-  main.style.opacity=1-between(0,isLong ? .154 : .296,p);
+  const opacity=1-between(0,isLong ? .154 : .296,p);
+  main.style.opacity=opacity;
+  // Only the sampling panel remains usable while the model is in flight.
+  main.inert=!touchLayout.matches||opacity<.12;
   prompt.style.opacity=1-between(0,.083,p);
   dark.style.opacity=between(.288,.499,p);
   chapter.style.opacity=between(.338,.477,p)*(1-between(.797,.906,p));
@@ -4811,7 +4865,7 @@ function makeDeployment(main,source,scheduleReveal){
  // reverse scrolling, zooming and interaction inside menus remain native.
  let caughtAt=-Infinity,lastWheel=-Infinity;
  window.addEventListener('wheel',e=>{
-  if(start<=rest||!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
+  if(touchLayout.matches||start<=rest||!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
      detail.open||about.open||e.target.closest?.('#partsMenu'))return;
   // Input timestamps remain reliable while the first model frame is being painted.
   const now=e.timeStamp,y=window.scrollY;
@@ -4855,15 +4909,16 @@ function makeDeployment(main,source,scheduleReveal){
   const mapProgress=journey.progress(y);
   const p=y<=start+.55?0:end<0?(y-start)/distance:1+clamp(end/closingLength,0,1)+mapProgress;
   if(!p){
-   if(deployActive)leave(coverProgress<.93);
+   if(deployActive)leave(covered(coverProgress));
    prompt.style.opacity=between(.69,1,coverProgress);
-   prompt.inert=coverProgress<.93;
+   prompt.inert=coverProgress<(touchLayout.matches ? .78 : .93);
    if(coverProgress>=.95)preload()
   }else if(dirty||p!==previous){
    if(!deployActive)begin();
    dirty=false;
    const flight=journey.paint(mapProgress);
-   if(!flight?.hide)paintDeployment(Math.min(1,p),clamp(p-1,0,1),flight)
+   if(flight?.hide)main.inert=true;
+   else paintDeployment(Math.min(1,p),clamp(p-1,0,1),flight)
   }
   previous=p
  }
@@ -4969,8 +5024,8 @@ function playOpening(){
    intro.style.visibility=seaVisible?'visible':'hidden';
    syncVideo()
   }
-  if(onCover!==(p<.93)){
-   onCover=p<.93;main.inert=onCover||deployActive;prev=performance.now()
+  if(onCover!==covered(p)){
+   onCover=covered(p);if(!deployActive)main.inert=onCover;prev=performance.now()
   }
   if(focusOnArrival&&p>=.999){
    focusOnArrival=false;
