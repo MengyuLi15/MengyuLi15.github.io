@@ -1112,10 +1112,9 @@ dialog{--dialog-edge:clamp(21px,4.65vw,34px);--dialog-text:clamp(.94rem,2.75vw,1
 #likeFloat .likeLabel,#likeFloat .likedLabel{order:-1;margin-right:.25em}
 #likeFloat[aria-busy=true]{cursor:progress}
 #likeFloat:has(#likeCount:not([hidden])) svg{width:1.13em;height:1.13em}
-#likeCount{font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:0;font-size:.81em}
-#likeCount.long{font-size:.67em}
+#likeCount{font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:.015em;font-size:clamp(.5625rem,.57vw,.65625rem);margin-left:-.24em;color:#e3f1fa}
+#likeCount.long{font-size:.5625rem}
 #likeNotice{position:absolute;bottom:calc(100% + .8rem);right:0;font-size:.83rem;color:white;text-shadow:0 1px 5px #001c31}
-#likeFloat:has(.long) :is(.likeLabel,.likedLabel){font-size:.84em;margin-right:.06em}
 #likeFloat.justLiked svg{animation:likeBeat .52s ease-out}
 @keyframes likeBeat{0%{transform:scale(.9)}34%{transform:scale(1.22)}65%{transform:scale(.96)}100%{transform:scale(1)}}
 #endCredits{color:#f3f9ff;text-shadow:0 1px 3px #00111e,0 0 8px #00111ecc;font-size:clamp(.68rem,.74vw,.8rem);line-height:1.55;letter-spacing:.008em;margin:1.55em .25em 0}
